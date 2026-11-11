@@ -273,6 +273,7 @@ class BabyTrackerDataCoordinator(DataUpdateCoordinator):
             db_path=db_path,
             time_zone=hass.config.time_zone,
             tz=dt_util.get_default_time_zone(),
+            sync_before_write=True,
         )
         self.email = email
         self.password = password

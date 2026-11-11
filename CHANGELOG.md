@@ -4,6 +4,18 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- **Writes see what other devices just did.** The integration now syncs
+  before each write, unless a sync finished a few seconds ago. Ending a sleep
+  that a phone started a moment ago no longer fails with "No active sleep
+  session found" until the next refresh, and Undo Last acts on the newest
+  record as the other devices see it. If the sync fails (offline), the write
+  is still made and queued as before. The client library does this only when
+  `BabyTracker(..., sync_before_write=True)`; the command line is unchanged.
+
 ## [1.0.3] - 2026-11-10
 
 ### Fixed

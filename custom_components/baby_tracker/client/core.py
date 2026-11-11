@@ -38,7 +38,7 @@ class BabyTracker:
     Combines API and database access with a simple interface.
     Always requires network connectivity for adding records.
     """
-    def __init__(self, db_path=None, async_mode=False, time_zone=None, tz=None):
+    def __init__(self, db_path=None, async_mode=False, time_zone=None, tz=None, sync_before_write=False):
         """
         Initialize the BabyTracker wrapper.
 
@@ -47,6 +47,10 @@ class BabyTracker:
                 (and for day boundaries when tz is not given)
             tz: tzinfo that "today" and night hours are worked out in. Defaults to the
                 zone named by time_zone, else the system's local zone.
+            sync_before_write: sync first (unless one just succeeded) before every add_*, log_*,
+                delete_*, undo_* and attach_* call, so a write that depends on what other
+                devices have done (ending a sleep they started, undoing the newest record)
+                sees it. Off by default: the command line syncs when you ask it to.
         """
         # Set up database path - use the provided path or a default in the config directory
         self.db_path = db_path
@@ -70,6 +74,8 @@ class BabyTracker:
         # Held by sync and every write (see _serialized, below). Re-entrant: force_resync
         # authenticates and syncs.
         self._lock = threading.RLock()
+        self.sync_before_write = sync_before_write
+        self._last_good_sync = None  # time.monotonic() of the last sync that succeeded
         
         # Create parent directory if it doesn't exist
         if self.db_path:
@@ -237,6 +243,8 @@ class BabyTracker:
             result["message"] = f"Sync failed: {str(e)}"
 
         self.last_sync_time = result["last_sync_time"]
+        if result["status"] == "success":
+            self._last_good_sync = _time.monotonic()
         return result
 
     def pending_upload_count(self):
@@ -1735,7 +1743,9 @@ class BabyTracker:
                     _LOGGER.info(f"Sleep ended for baby {baby_id}, duration: {duration_minutes} minutes (objectID: {sleep_object_id})")
                 else:
                     _LOGGER.warning(f"No active sleep session found for baby {baby_id}")
-                    return {"status": "error", "message": "No active sleep session found"}
+                    return {"status": "error", "message": (
+                        "No active sleep session found. If it was started on another device a moment "
+                        "ago, wait for it to sync and try again")}
 
             return {"status": "success", "message": "Sleep event logged"}
         except Exception as e:
@@ -2277,6 +2287,35 @@ def _serialized(method):
     return locked
 
 
+# A write that depends on other devices' changes (end the sleep a phone started, undo the newest
+# record) has to see them first, so with sync_before_write the sync and the write run under the
+# one lock hold. A sync that succeeded a moment ago (the refresh, or the write before this one)
+# counts, so a burst of writes does not sync each time.
+SYNC_BEFORE_WRITE_FRESH_SECONDS = 5
+
+
+def _sync_before_write(self):
+    if not self.sync_before_write or not self.is_authenticated:
+        return
+    if self._last_good_sync is not None and _time.monotonic() - self._last_good_sync < SYNC_BEFORE_WRITE_FRESH_SECONDS:
+        return
+    result = self.sync()  # no picture_dir: photos are left to the next refresh
+    if result["status"] != "success":
+        # Offline or a server error: write anyway, the record is queued and goes up on a later sync
+        _LOGGER.warning(f"Sync before write failed, writing anyway: {result.get('message')}")
+
+
+def _serialized_write(method):
+    @functools.wraps(method)
+    def locked(self, *args, **kwargs):
+        with self._lock:
+            _sync_before_write(self)
+            return method(self, *args, **kwargs)
+    return locked
+
+
 for _name, _method in list(vars(BabyTracker).items()):
-    if callable(_method) and (_name.startswith(("add_", "log_", "delete_", "undo_", "attach_")) or _name in ("authenticate", "sync", "force_resync")):
+    if callable(_method) and _name.startswith(("add_", "log_", "delete_", "undo_", "attach_")):
+        setattr(BabyTracker, _name, _serialized_write(_method))
+    elif callable(_method) and _name in ("authenticate", "sync", "force_resync"):
         setattr(BabyTracker, _name, _serialized(_method))
