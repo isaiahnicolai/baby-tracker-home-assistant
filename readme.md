@@ -324,7 +324,7 @@ Choose **Configure** on the integration to change:
 
 | Option | What it does |
 | --- | --- |
-| Update interval | Minutes between refreshes (default 15) |
+| Update interval | Minutes between refreshes (default 5) |
 | Units | Imperial or metric for volumes, weights, lengths and temperatures |
 | Feeding overdue after (hours) | Feeding Overdue turns on this long after the last feeding. 0 (the default) uses the baby's age: 3.5 hours for a newborn, up to 6 for older babies |
 | Wet diapers expected per day | Low Wet Diapers turns on after 8 pm when there have been fewer than this many (default 4) |

@@ -132,7 +132,7 @@ def add_baby_tracker(token):
     print("Adding Baby Tracker (joins your account as a new device and downloads its data) ...")
     result = call("POST", f"/api/config/config_entries/flow/{flow['flow_id']}", {
         "email": email, "password": password,
-        "scan_interval": int(os.environ.get("BABYTRACKER_SCAN_INTERVAL", 15)),
+        "scan_interval": int(os.environ.get("BABYTRACKER_SCAN_INTERVAL", 5)),
         "unit_system": os.environ.get("BABYTRACKER_UNIT_SYSTEM", "imperial"),
     }, token)
     if result.get("type") != "create_entry":
