@@ -39,7 +39,7 @@ def test_adds_a_diaper_for_the_named_baby(server, state_dir, capsys):
     result = run(capsys, state_dir, "add-diaper", "mixed", "--baby", "ann marie")
     assert result["status"] == "success"
     assert server.uploads[-1]["record"]["baby"]["objectID"] == TWIN
-    assert server.uploads[-1]["record"]["status"] == 2
+    assert server.uploads[-1]["record"]["status"] == "2"
 
 
 def test_logout_ends_the_server_session_without_syncing(server, state_dir, capsys):
@@ -83,12 +83,12 @@ def test_add_nursing_records_both_sides(server, state_dir, capsys):
     record = server.uploads[-1]["record"]
     assert record["BCObjectType"] == "Nursing" and record["baby"]["objectID"] == AVA
     assert (record["leftDuration"], record["rightDuration"]) == (10, 8)
-    assert record["finishSide"] == 2  # ended on the right unless told otherwise
+    assert record["finishSide"] == "2"  # ended on the right unless told otherwise
 
 
 def test_add_nursing_finish_side_can_be_given(server, state_dir, capsys):
     run(capsys, state_dir, "add-nursing", "--baby", "ava", "--left", "5", "--right", "5", "--finish-side", "left")
-    assert server.uploads[-1]["record"]["finishSide"] == 1
+    assert server.uploads[-1]["record"]["finishSide"] == "1"
 
 
 def test_add_nursing_needs_a_duration(server, state_dir):
@@ -173,7 +173,7 @@ def test_shell_accepts_the_hyphenated_command_names(server, state_dir, capsys):
     app.onecmd_plus_hooks('add-diaper mixed --baby "ann marie"')
     assert json.loads(capsys.readouterr().out)["status"] == "success"
     assert server.uploads[-1]["record"]["baby"]["objectID"] == TWIN
-    assert server.uploads[-1]["record"]["status"] == 2
+    assert server.uploads[-1]["record"]["status"] == "2"
 
 
 def test_shell_set_baby_stands_in_for_the_option(server, state_dir, capsys):

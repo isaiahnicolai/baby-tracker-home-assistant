@@ -13,7 +13,7 @@ def test_records_go_to_the_chosen_baby(tracker, server, query):
     result = tracker.add_diaper(TWIN, None, pee=True, poo=True)
     assert result["status"] == "success"
     assert server.uploads[-1]["record"]["baby"]["objectID"] == TWIN
-    assert server.uploads[-1]["record"]["status"] == 2
+    assert server.uploads[-1]["record"]["status"] == "2"      # sent as the app sends it: text
     # Applied locally straight away, not on the next sync
     assert query("SELECT BabyID, Status FROM Diaper WHERE ID=?", (result["objectID"],)) == [(TWIN, 2)]
 
@@ -186,7 +186,7 @@ def test_a_new_medicine_is_posted_as_the_app_would_and_lands_in_the_table(tracke
     record = server.uploads[0]["record"]
     assert record.pop("timestamp")
     assert record == {
-        "BCObjectType": "MedicationSelection", "objectID": result["objectID"], "newFlage": "true",
+        "BCObjectType": "MedicationSelection", "objectID": result["objectID"], "newFlage": True,
         "name": "Tylenol", "desc": "", "prescription": True, "amountPerTime": 2.5, "unit": "ml", "interval": 6,
     }
     assert query("SELECT Name, IsPrescription, AmountPerTime, Unit, Interval FROM MedicineSelection WHERE ID=?",
@@ -205,7 +205,7 @@ def test_a_new_food_is_posted_as_the_app_would_and_lands_in_the_table(tracker, s
     record = server.uploads[0]["record"]
     assert record.pop("timestamp")
     assert record == {
-        "BCObjectType": "OtherFeedSelection", "objectID": result["objectID"], "newFlage": "true",
+        "BCObjectType": "OtherFeedSelection", "objectID": result["objectID"], "newFlage": True,
         "name": "Mango", "desc": "", "bottle": True,
     }
     assert query("SELECT Name, IsBottle FROM OtherFeedSelection WHERE ID=?", (result["objectID"],)) == [("Mango", 1)]

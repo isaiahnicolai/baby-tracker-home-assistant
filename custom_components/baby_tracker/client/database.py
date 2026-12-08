@@ -201,6 +201,17 @@ class BabyTrackerLocalDatabase:
         finally:
             conn.close()
 
+    def get_baby_timestamp(self, baby_id: str) -> Optional[str]:
+        """The baby's own timestamp as the app writes it ('2024-03-05 10:11:12 +0000'), or None if it is not known."""
+        if not baby_id or not os.path.exists(self.db_path):
+            return None
+        conn = sqlite3.connect(self.db_path)
+        try:
+            row = conn.execute("SELECT Timestamp FROM Baby WHERE ID = ?", (baby_id,)).fetchone()
+        finally:
+            conn.close()
+        return self._format_timestamp(row[0]) if row and row[0] else None
+
     def get_baby_by_name(self, name: str) -> Optional[Baby]:
         """
         Retrieve baby by name from the database.
