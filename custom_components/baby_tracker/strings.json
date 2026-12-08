@@ -13,7 +13,7 @@
       },
       "reauth_confirm": {
         "title": "Log in to Baby Tracker again",
-        "description": "Baby Tracker rejected the saved password for {email}. It may have been changed in the app.",
+        "description": "Baby Tracker rejected the saved login for {email}. The password may have been changed in the app, or the sync group may have been reset. If it was reset, signing in here joins again as a new device and downloads the account's data again.",
         "data": {
           "password": "Password"
         }

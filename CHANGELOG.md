@@ -4,6 +4,18 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- **Logging in again works after a sync reset in the app.** The server refuses
+  every device from before a reset, so the saved device was rejected whatever
+  password was typed, and the dialog only said "Invalid email or password".
+  Logging in again now tries as a new device when the saved one is refused and
+  the password works, then downloads the account's data again (entries that were
+  not yet uploaded are dropped, and the log says so). The error now includes what
+  the server said.
+
 ## [1.0.3] - 2026-11-10
 
 ### Fixed
