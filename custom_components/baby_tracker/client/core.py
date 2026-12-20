@@ -1764,6 +1764,45 @@ class BabyTracker:
             _LOGGER.error(f"Failed to log sleep event: {str(e)}")
             return {"status": "error", "message": f"Failed to log sleep event: {str(e)}"}
 
+    def end_sleep(self, baby_id, object_id, time=None):
+        """
+        End ONE open sleep, chosen by its objectID, at time (a datetime or the sync format; defaults to
+        now). For a sleep left open by mistake, or to end a sleep that is not the newest. The record keeps
+        its start and its note; only its duration is set (the way the app ends a sleep).
+        """
+        if not self.is_authenticated:
+            return {"status": "error", "message": "Not authenticated"}
+        try:
+            from datetime import datetime, timezone
+            if time and not isinstance(time, datetime):
+                time = datetime.strptime(time, "%Y-%m-%d %H:%M:%S %z")
+            end = int((time.astimezone(timezone.utc) if time else datetime.now(timezone.utc)).timestamp())
+            conn = sqlite3.connect(self.db_path)
+            try:
+                row = conn.execute("SELECT Time, Duration, Note FROM Sleep WHERE ID = ? AND BabyID = ?",
+                                   (object_id, baby_id)).fetchone()
+            finally:
+                conn.close()
+            if not row:
+                return {"status": "error", "message": "That sleep is not there (wrong baby, or deleted)"}
+            start, duration, note = row
+            if duration:
+                return {"status": "error", "message": "That sleep has already ended"}
+            seconds = end - int(start)
+            if seconds < 0:
+                return {"status": "error", "message": "The sleep can't end before it started"}
+            if seconds > 86400:
+                return {"status": "error", "message": "A sleep can't last more than a day"}
+            minutes = max(1, round(seconds / 60))   # never 0: 0 means still sleeping
+            start_str = datetime.fromtimestamp(int(start), timezone.utc).strftime("%Y-%m-%d %H:%M:%S +0000")
+            self.api.update_sleep(baby_id=baby_id, object_id=object_id, time_str=start_str,
+                                  duration_minutes=minutes, note=note or "")
+            _LOGGER.info(f"Sleep {object_id} ended for baby {baby_id}: {minutes} minutes")
+            return {"status": "success", "message": "Sleep ended", "duration": minutes}
+        except Exception as e:
+            _LOGGER.error(f"Failed to end sleep {object_id}: {e}")
+            return {"status": "error", "message": f"Failed to end sleep: {e}"}
+
     def add_activity(self, baby_id, time_str=None, activity_name="Tummy Time", duration=0, location_id=None, note=""):
         """
         Add an other activity record through the API.

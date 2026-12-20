@@ -83,10 +83,86 @@ def test_too_short_a_nap_is_not_suggested():
     assert not result["ok"] and result["suggest"] is None
 
 
-def test_a_sleep_left_open_by_mistake_blocks_nothing():
+def test_a_sleep_left_open_by_mistake_blocks_nothing_after_its_window():
+    # its window ends at the diaper 10 min ago; a sleep started after that is not held up by it
     orphan = {**sleep(30, 30, "ORPHAN"), "unended": True}
-    result = check([orphan, point("wet diaper", "Diaper", 10)], "start", NOW, start=ago(30))
-    assert result["conflicts"] == [{**point("wet diaper", "Diaper", 10)}] and result["suggest"]["end"] == ago(10)
+    assert check([orphan, point("wet diaper", "Diaper", 10)], "start", NOW, start=ago(5))["ok"]
+    assert check([orphan, point("wet diaper", "Diaper", 10)], "add", NOW, start=ago(9), end=ago(2))["ok"]
+
+
+# ---- a new sleep inside an open sleep's window is that sleep: end it instead (owner, 2026-12-20)
+
+def test_the_case_of_2026_12_20_a_nap_at_the_start_of_a_forgotten_sleep_ends_it():
+    # 6:07 left open, a diaper at 6:26; "add a nap 6:07 to 6:26" must end the 6:07 sleep, not write another
+    orphan = {**sleep(30, 30, "ORPHAN"), "unended": True}
+    result = check([orphan, point("wet diaper", "Diaper", 11)], "add", NOW, start=ago(30), end=ago(11))
+    assert result["ok"] is False and result["reason"] == "open_sleep"
+    assert result["suggest"] == {"action": "end", "object_id": "ORPHAN", "start": ago(30), "end": ago(11)}
+    assert result["conflicts"][0]["object_id"] == "ORPHAN" and result["conflicts"][0]["end"] is None
+
+
+def test_a_nap_starting_later_inside_the_window_also_ends_it():
+    orphan = {**sleep(60, 60, "ORPHAN"), "unended": True}
+    result = check([orphan, point("wet diaper", "Diaper", 10)], "add", NOW, start=ago(40), end=ago(20))
+    assert result["reason"] == "open_sleep" and result["suggest"]["end"] == ago(20)
+
+
+def test_the_end_is_held_to_the_next_thing_logged():
+    # a nap that runs past the diaper ends the open sleep at the diaper, when the baby was awake
+    orphan = {**sleep(60, 60, "ORPHAN"), "unended": True}
+    result = check([orphan, point("wet diaper", "Diaper", 30)], "add", NOW, start=ago(60), end=ago(10))
+    assert result["suggest"]["end"] == ago(30)
+
+
+def test_a_nap_starting_before_the_open_sleep_follows_the_usual_rules():
+    orphan = {**sleep(30, 30, "ORPHAN"), "unended": True}
+    assert check([orphan], "add", NOW, start=ago(50), end=ago(40))["ok"]
+
+
+def test_starting_inside_a_forgotten_sleeps_window_offers_to_end_it():
+    orphan = {**sleep(30, 30, "ORPHAN"), "unended": True}
+    result = check([orphan, point("wet diaper", "Diaper", 10)], "start", NOW, start=ago(20))
+    assert result["reason"] == "open_sleep" and result["suggest"]["end"] == ago(10)   # it lasted until the diaper
+    old = {**sleep(2000, 2000, "OLD"), "unended": True}   # over a day old with nothing after it: ends where the new start is
+    assert check([old], "start", NOW, start=ago(100))["suggest"]["end"] == ago(100)
+
+
+def test_a_nap_added_inside_the_running_sleep_ends_the_running_sleep():
+    running = sleep(60, None, "RUN")
+    result = check([running], "add", NOW, start=ago(60), end=ago(20), running=running)
+    assert result["reason"] == "open_sleep"
+    assert result["suggest"] == {"action": "end", "object_id": "RUN", "start": ago(60), "end": ago(20)}
+
+
+def test_starting_while_a_sleep_runs_is_still_stop_or_new_nap():
+    running = sleep(60, None, "RUN")
+    assert check([running], "start", NOW, start=ago(10), running=running)["reason"] == "inside_sleep"
+
+
+def test_too_short_to_end_there_gives_no_suggestion():
+    orphan = {**sleep(30, 30, "ORPHAN"), "unended": True}
+    result = check([orphan], "add", NOW, start=ago(30), end=ago(29.5))
+    assert result["reason"] == "open_sleep" and result["suggest"] is None
+
+
+# ---- end: one open sleep ends at E
+
+def test_end_a_forgotten_sleep_when_nothing_is_in_between():
+    orphan = {**sleep(30, 30, "ORPHAN"), "unended": True}
+    assert check([orphan, point("wet diaper", "Diaper", 11)], "end", NOW, end=ago(11), running=orphan)["ok"]
+
+
+def test_end_after_a_diaper_suggests_the_diaper():
+    orphan = {**sleep(60, 60, "ORPHAN"), "unended": True}
+    result = check([orphan, point("wet diaper", "Diaper", 30)], "end", NOW, end=ago(10), running=orphan)
+    assert result["reason"] == "awake_during"
+    assert result["suggest"] == {"action": "end", "object_id": "ORPHAN", "start": ago(60), "end": ago(30)}
+
+
+def test_end_before_it_started_or_with_nothing_open():
+    orphan = {**sleep(30, 30, "ORPHAN"), "unended": True}
+    assert check([orphan], "end", NOW, end=ago(40), running=orphan)["reason"] == "before_start"
+    assert check([], "end", NOW, end=ago(0))["reason"] == "not_open"
 
 
 # ---- stop: the running sleep ends at E
@@ -186,9 +262,10 @@ def test_the_database_timeline_reproduces_the_bug(tracker, apply):
     assert tl["running"] is None
     assert [e["object_id"] for e in tl["unended"]] == ["ORPHAN"] and by_id["ORPHAN"]["end"] == by_id["ORPHAN"]["start"]
     assert by_id["ORPHAN"]["unended"] is True
-    # starting again where the orphan started: the orphan does not block, the diaper does
+    # starting again where the orphan started: that is the orphan, so end it, at the diaper (when the baby was awake)
     result = check(tl["timeline"], "start", tl["now"], start=by_id["ORPHAN"]["start"])
-    assert not result["ok"] and result["suggest"]["end"] == by_id["D1"]["start"]
+    assert result["reason"] == "open_sleep"
+    assert result["suggest"]["object_id"] == "ORPHAN" and result["suggest"]["end"] == by_id["D1"]["start"]
 
 
 def test_the_running_sleep_is_the_newest_unended_one(tracker, apply):
@@ -233,3 +310,15 @@ def test_messages_for_the_other_cases():
     over = check([sleep(30, 10)], "start", NOW, start=ago(60))
     assert message("Basil", "start", over, ago(60), None, clock) == (
         "Basil already has a nap from 6:30 AM to 6:50 AM, after 6:00 AM. Was this a nap from 6:00 AM to 6:30 AM?")
+
+
+def test_the_message_for_an_open_sleep_offers_to_end_it():
+    from babytracker_client.sleep_rules import message
+    orphan = {**sleep(53, 53, "ORPHAN"), "unended": True}   # 6:07 AM
+    result = check([orphan, point("wet diaper", "Diaper", 34)], "add", NOW, start=ago(53), end=ago(34))
+    assert message("Basil", "add", result, ago(53), None, clock) == \
+        "Basil has a sleep from 6:07 AM that was never ended. End that sleep at 6:26 AM instead?"
+    running = sleep(53, None, "RUN")
+    result = check([running], "add", NOW, start=ago(53), end=ago(34), running=running)
+    assert message("Basil", "add", result, ago(53), running, clock) == \
+        "Basil has been asleep since 6:07 AM. End that sleep at 6:26 AM instead?"

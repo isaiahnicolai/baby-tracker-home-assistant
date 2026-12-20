@@ -950,7 +950,11 @@
         },
         "action": {
           "name": "Action",
-          "description": "start (a sleep that keeps running), stop (end the running sleep), add (a finished nap), restart (end the running sleep and start a new one), care (something that needs the baby awake)."
+          "description": "start (a sleep that keeps running), stop (end the running sleep), add (a finished nap), restart (end the running sleep and start a new one), care (something that needs the baby awake), end (end one open sleep, given by Object ID). A nap or start inside a sleep that is still open answers open_sleep: end that sleep instead."
+        },
+        "object_id": {
+          "name": "Object ID",
+          "description": "With action end: the open sleep to end (from running or unended in an earlier answer)."
         },
         "start_minutes_ago": {
           "name": "Start (minutes ago)",
@@ -959,6 +963,28 @@
         "end_minutes_ago": {
           "name": "End (minutes ago)",
           "description": "When the sleep ends (0 = now)."
+        }
+      }
+    },
+    "end_sleep": {
+      "name": "End a Sleep",
+      "description": "Ends one sleep that is still open (left open by mistake, or the running one), chosen by its Object ID. It keeps its start and its note.",
+      "fields": {
+        "baby_name": {
+          "name": "Baby Name",
+          "description": "Name of the baby (required when you have more than one baby)."
+        },
+        "device_id": {
+          "name": "Baby",
+          "description": "The baby's Baby Tracker device (instead of Baby Name)."
+        },
+        "object_id": {
+          "name": "Object ID",
+          "description": "The open sleep to end (check_sleep lists them under running and unended)."
+        },
+        "time": {
+          "name": "Time",
+          "description": "When the baby woke up (defaults to now)."
         }
       }
     },

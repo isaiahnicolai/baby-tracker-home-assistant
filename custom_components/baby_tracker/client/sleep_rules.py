@@ -12,13 +12,18 @@ times are POSIX seconds, and each entry of the timeline is a dict with
   start (seconds) and end (seconds, or None for a sleep that has not ended).
 A point entry (a diaper) has end == start; nursing and sleeps span their duration.
 An entry with unended=True (a sleep left open long ago, or behind a later sleep) is a
-mistake to fix, not a real sleep, so it blocks nothing.
+mistake to fix, not a real sleep, so it blocks nothing; but a new nap (or start) that begins
+inside an open sleep's window (from its start until the next thing logged after it, or now)
+is almost certainly that same sleep, so the answer is to END that sleep, never to write a
+second one ("open_sleep", decided 2026-12-20). Log anyway is not offered for it.
 
 check() answers one question: may this sleep action be written as asked? It returns
   ok          True when nothing is in the way
   conflicts   the entries in the way, oldest first (each with start/end)
-  suggest     a fix that would fit, or None: {"action": "add"|"stop", "start": s, "end": e}
-  reason      a short code: ok, before_start, overlaps_sleep, awake_after, awake_during, inside_sleep
+  suggest     a fix that would fit, or None: {"action": "add"|"stop"|"end", "start": s, "end": e}
+              ("end" also has object_id: end that open sleep at e instead)
+  reason      a short code: ok, before_start, overlaps_sleep, awake_after, awake_during, inside_sleep,
+              open_sleep, not_open
 The wording for people is made where the baby's name and time zone are known.
 """
 
@@ -27,7 +32,7 @@ AWAKE_TYPES = frozenset({
     "Medication", "Temperature",                             # you can't give medicine or take a temperature asleep
     "Bath", "Growth", "Vaccine", "DoctorVisit",
 })
-ACTIONS = ("start", "stop", "add", "restart", "care")
+ACTIONS = ("start", "stop", "add", "restart", "care", "end")
 MIN_NAP = 60  # seconds: a suggested nap shorter than this is not worth offering
 
 
@@ -76,6 +81,35 @@ def _closed(timeline, s, e, now, exclude=None):
     return _result(sleeps + awake, "overlaps_sleep" if sleeps and min(x["start"] for x in sleeps) == first else "awake_during", suggest)
 
 
+def _window_end(timeline, sleep, now):
+    """Until when an open sleep could have lasted: the next thing logged after its start, else now."""
+    after = [e["start"] for e in timeline
+             if e["object_id"] != sleep["object_id"] and e["start"] > sleep["start"]
+             and (e["object_type"] == "Sleep" or e["object_type"] in AWAKE_TYPES)]
+    return min(after) if after else now
+
+
+def _open_match(timeline, t, now, running, include_running=True):
+    """The open sleep (left open by mistake, or the running one) whose window t falls in, and that window's end."""
+    open_ = [e for e in timeline if e.get("unended")]
+    if running and include_running:
+        open_.append(running)
+    hits = []
+    for e in open_:
+        w = _window_end(timeline, e, now)
+        if e["start"] <= t < w:
+            hits.append((e, w))
+    return max(hits, key=lambda h: h[0]["start"]) if hits else None
+
+
+def _end_instead(match, until):
+    sleep, w = match
+    e = min(until, w)
+    suggest = {"action": "end", "object_id": sleep["object_id"], "start": sleep["start"], "end": e} \
+        if e - sleep["start"] >= MIN_NAP else None
+    return {"ok": False, "conflicts": [{**sleep, "end": None}], "suggest": suggest, "reason": "open_sleep"}
+
+
 def check(timeline, action, now, start=None, end=None, running=None):
     """
     May this sleep action be written? (see the module docstring for the answer's shape)
@@ -85,9 +119,21 @@ def check(timeline, action, now, start=None, end=None, running=None):
             add:     a finished nap from start to end
             restart: the running sleep ends at end, and a new one runs from start (start >= end)
             care:    something that needs the baby awake happens at start
+            end:     one open sleep (running: its timeline entry, running or left open) ends at end
     """
     if action not in ACTIONS:
         raise ValueError(f"unknown action {action!r}")
+    if action == "add" and start is not None and end is not None and end > start:
+        match = _open_match(timeline, start, now, running)
+        if match:
+            return _end_instead(match, end)
+    if action == "start" and start is not None:
+        match = _open_match(timeline, start, now, running, include_running=False)   # a running one: "Stop sleep" as before
+        if match:
+            # it is the same sleep: it lasted until the next thing logged (or, with nothing after it, until this start)
+            return _end_instead(match, match[1] if match[1] < now else start)
+    if action == "end" and not running:
+        return {"ok": False, "conflicts": [], "suggest": None, "reason": "not_open"}
     timeline = [e for e in timeline if not e.get("unended")]
     running_id = running["object_id"] if running else None
 
@@ -99,7 +145,7 @@ def check(timeline, action, now, start=None, end=None, running=None):
             return {"ok": False, "conflicts": [], "suggest": None, "reason": "before_start"}
         return _closed(timeline, start, end, now)
 
-    if action in ("stop", "restart"):
+    if action in ("stop", "restart", "end"):
         if not running:
             return {"ok": False, "conflicts": [], "suggest": None, "reason": "not_running"}
         s = running["start"]
@@ -111,6 +157,8 @@ def check(timeline, action, now, start=None, end=None, running=None):
         if between or others:
             first = min(x["start"] for x in between + others)
             suggest = {"action": "stop", "start": s, "end": first} if first > s else None
+            if suggest and action == "end":
+                suggest = {**suggest, "action": "end", "object_id": running_id}
             return _result(between + others, "awake_during", suggest)
         if action == "restart":
             if start is None or start < end:
@@ -150,8 +198,18 @@ def message(name, action, result, start, running, clock):
         return ""
     if reason == "not_running":
         return f"{name} is not asleep, so there is no sleep to stop."
+    if reason == "not_open":
+        return "That sleep has already ended (or is not there any more)."
+    if reason == "open_sleep":
+        sleep = conflicts[0]
+        is_running = running and sleep["object_id"] == running["object_id"]
+        text = (f"{name} has been asleep since {clock(sleep['start'])}." if is_running
+                else f"{name} has a sleep from {clock(sleep['start'])} that was never ended.")
+        if suggest:
+            return text + f" End that sleep at {clock(suggest['end'])} instead?"
+        return text + f" End that sleep first: pick when {name} woke up."
     if reason == "before_start":
-        if action in ("stop", "restart") and running:
+        if action in ("stop", "restart", "end") and running:
             return f"That is before the sleep started ({clock(running['start'])}). Pick a later wake-up time."
         return "The wake-up time must be after the fall-asleep time."
     first = conflicts[0]
@@ -176,7 +234,7 @@ def message(name, action, result, start, running, clock):
     text += "."
     if suggest and suggest["action"] == "add":
         text += f" Was this a nap from {clock(suggest['start'])} to {clock(suggest['end'])}?"
-    elif suggest and suggest["action"] == "stop":
+    elif suggest and suggest["action"] in ("stop", "end"):
         text += f" Did {name} wake up at {clock(suggest['end'])}?"
     else:
         text += " Pick another time."

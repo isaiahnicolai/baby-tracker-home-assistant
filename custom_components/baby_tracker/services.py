@@ -128,10 +128,16 @@ CREATE_FOOD_SCHEMA = vol.Schema({
 CHECK_SLEEP_SCHEMA = vol.Schema({
     vol.Optional("baby_name"): cv.string,
     vol.Optional("device_id"): cv.string,
-    vol.Required("action"): vol.In(("start", "stop", "add", "restart", "care")),
+    vol.Required("action"): vol.In(("start", "stop", "add", "restart", "care", "end")),
+    vol.Optional("object_id"): cv.string,   # with action end: the open sleep to end
     # minutes ago, as the card and the scripts send times (0 = now)
     vol.Optional("start_minutes_ago"): vol.All(vol.Coerce(float), vol.Range(min=0, max=1440)),
     vol.Optional("end_minutes_ago"): vol.All(vol.Coerce(float), vol.Range(min=0, max=1440)),
+})
+
+END_SLEEP_SCHEMA = vol.Schema({
+    **RECORD_FIELDS,   # time: when the baby woke up (defaults to now)
+    vol.Required("object_id"): cv.string,
 })
 
 SLEEP_SCHEMA = vol.Schema({
@@ -1118,30 +1124,45 @@ async def async_register_services(hass: HomeAssistant):
         start, end = at("start_minutes_ago"), at("end_minutes_ago")
         if action in ("start", "care") and start is None:
             start = now
-        if action in ("stop", "restart") and end is None:
+        if action in ("stop", "restart", "end") and end is None:
             end = now
         if action == "restart" and start is None:
             start = end
         running = tl["running"]
-        result = sleep_rules.check(tl["timeline"], action, now, start=start, end=end, running=running)
+        target = running
+        if action == "end":   # the open sleep asked for, running or left open
+            target = next((e for e in tl["timeline"] if e["object_id"] == data.get("object_id")
+                           and e["object_type"] == "Sleep" and (e.get("unended") or e is running)), None)
+        result = sleep_rules.check(tl["timeline"], action, now, start=start, end=end, running=target)
         ago = lambda ts: None if ts is None else round((now - ts) / 60, 1)  # noqa: E731
         iso = lambda ts: None if ts is None else dt_util.as_local(dt_util.utc_from_timestamp(ts)).isoformat()  # noqa: E731
         entry = lambda e: {"object_type": e["object_type"], "object_id": e["object_id"], "kind": e["kind"],  # noqa: E731
-                           "time": iso(e["start"]), "end_time": iso(e["end"]), "minutes_ago": ago(e["start"])}
+                           "time": iso(e["start"]), "end_time": iso(None if e.get("unended") else e["end"]),
+                           "minutes_ago": ago(e["start"])}
         suggest = result["suggest"]
         return {
             "ok": result["ok"],
             "reason": result["reason"],
-            "message": sleep_rules.message(name, action, result, start, running, _clock),
+            "message": sleep_rules.message(name, action, result, start, target if action == "end" else running, _clock),
             "conflicts": [entry(e) for e in result["conflicts"]],
             "suggest": None if not suggest else {
-                "action": suggest["action"],
+                "action": suggest["action"], "object_id": suggest.get("object_id"),
                 "start_minutes_ago": ago(suggest["start"]), "end_minutes_ago": ago(suggest["end"]),
                 "start": iso(suggest["start"]), "end": iso(suggest["end"]),
             },
             "running": None if not running else {**entry(running), "minutes_ago": ago(running["start"])},
             "unended": [entry(e) for e in tl["unended"]],
         }
+
+    async def end_sleep(call: ServiceCall):
+        """End one open sleep (by its object_id) at time: a sleep left open by mistake, or the running one."""
+        data = call.data
+        coordinator = _get_coordinator(hass)
+        baby_id = await _get_baby_id(coordinator, data)
+        result = await hass.async_add_executor_job(
+            partial(coordinator.baby_tracker.end_sleep, baby_id, data["object_id"], _utc(data)))
+        _check(result, "end sleep")
+        await coordinator.async_request_refresh()
 
     # Register the services
     hass.services.async_register(
@@ -1176,6 +1197,9 @@ async def async_register_services(hass: HomeAssistant):
     )
     hass.services.async_register(
         DOMAIN, "log_sleep", log_sleep, schema=SLEEP_SCHEMA
+    )
+    hass.services.async_register(
+        DOMAIN, "end_sleep", end_sleep, schema=END_SLEEP_SCHEMA
     )
     hass.services.async_register(
         DOMAIN, "check_sleep", check_sleep, schema=CHECK_SLEEP_SCHEMA, supports_response=SupportsResponse.ONLY
@@ -1358,6 +1382,7 @@ async def async_unregister_services(hass: HomeAssistant):
         "create_medicine",
         "create_food",
         "log_sleep",
+        "end_sleep",
         "log_growth",
         "log_milestone",
         "log_doctor_visit",

@@ -255,3 +255,42 @@ def test_a_finished_nap_needs_a_real_length(tracker, server):
         assert tracker.log_sleep_event(TWIN, is_start=True, duration=bad)["status"] == "error"
     assert tracker.log_sleep_event(TWIN, is_start=False, duration=30)["status"] == "error"   # an end has no duration
     assert len(server.uploads) == uploads                         # nothing sent
+
+
+def test_end_one_open_sleep_in_place_keeps_its_start_and_note(tracker, server, query):
+    """Close a sleep left open by mistake (2026-12-20): that record, by its objectID, not whichever is newest."""
+    from datetime import datetime, timedelta
+
+    forgot = datetime(2026, 3, 1, 6, 7, 50, tzinfo=UTC)
+    assert tracker.log_sleep_event(TWIN, is_start=True, time=forgot, note="HA · epipen")["status"] == "success"
+    orphan = server.uploads[-1]["record"]["objectID"]
+    assert tracker.log_sleep_event(TWIN, is_start=True, time=forgot + timedelta(hours=2))["status"] == "success"
+    newest = server.uploads[-1]["record"]["objectID"]
+    import time
+    time.sleep(1.1)  # an update only replaces a record with an older timestamp
+
+    result = tracker.end_sleep(TWIN, orphan, forgot + timedelta(minutes=19))
+    assert result["status"] == "success" and result["duration"] == 19
+    sent = server.uploads[-1]
+    assert sent["OPCode"] == "1" and sent["record"]["objectID"] == orphan
+    assert sent["record"]["time"] == "2026-03-01 06:07:50 +0000" and sent["record"]["note"] == "HA · epipen"
+    assert query("SELECT Duration FROM Sleep WHERE ID=?", (orphan,)) == [(19,)]
+    assert query("SELECT Duration FROM Sleep WHERE ID=?", (newest,)) == [(0,)]   # the newest is left running
+
+
+def test_end_sleep_refuses_what_it_cannot_do(tracker, server):
+    from datetime import datetime, timedelta
+
+    start = datetime(2026, 3, 1, 9, 0, tzinfo=UTC)
+    tracker.log_sleep_event(TWIN, is_start=True, time=start)
+    sid = server.uploads[-1]["record"]["objectID"]
+    uploads = len(server.uploads)
+    assert tracker.end_sleep(TWIN, sid, start - timedelta(minutes=1))["status"] == "error"     # before it started
+    assert tracker.end_sleep(TWIN, sid, start + timedelta(hours=25))["status"] == "error"     # over a day
+    assert tracker.end_sleep(AVA, sid, start + timedelta(minutes=5))["status"] == "error"     # another baby's
+    assert tracker.end_sleep(TWIN, "NO-SUCH", start + timedelta(minutes=5))["status"] == "error"
+    assert len(server.uploads) == uploads
+    import time
+    time.sleep(1.1)  # an update only replaces a record with an older timestamp
+    assert tracker.end_sleep(TWIN, sid, start + timedelta(minutes=30))["status"] == "success"
+    assert tracker.end_sleep(TWIN, sid, start + timedelta(minutes=40))["status"] == "error"   # already ended

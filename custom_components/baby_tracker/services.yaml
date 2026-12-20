@@ -509,6 +509,11 @@ check_sleep:
             - add
             - restart
             - care
+            - end
+    object_id:
+      required: false
+      selector:
+        text:
     start_minutes_ago:
       required: false
       selector:
@@ -523,6 +528,27 @@ check_sleep:
           min: 0
           max: 1440
           step: any
+
+end_sleep:
+  fields:
+    baby_name:
+      required: false
+      selector:
+        text:
+    device_id:
+      required: false
+      selector:
+        device:
+          filter:
+            - integration: baby_tracker
+    object_id:
+      required: true
+      selector:
+        text:
+    time:
+      required: false
+      selector:
+        datetime:
 
 log_sleep:
   fields:
