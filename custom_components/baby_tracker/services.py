@@ -6,7 +6,7 @@ import os
 import uuid
 
 import voluptuous as vol
-from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
@@ -33,6 +33,7 @@ from .const import (
     UNDO_WINDOW_HOURS,
     UNIT_SYSTEM_IMPERIAL,
 )
+from .client import sleep_rules
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -122,6 +123,15 @@ CREATE_MEDICINE_SCHEMA = vol.Schema({
 CREATE_FOOD_SCHEMA = vol.Schema({
     vol.Required("name"): cv.string,
     vol.Optional("is_bottle", default=False): cv.boolean,
+})
+
+CHECK_SLEEP_SCHEMA = vol.Schema({
+    vol.Optional("baby_name"): cv.string,
+    vol.Optional("device_id"): cv.string,
+    vol.Required("action"): vol.In(("start", "stop", "add", "restart", "care")),
+    # minutes ago, as the card and the scripts send times (0 = now)
+    vol.Optional("start_minutes_ago"): vol.All(vol.Coerce(float), vol.Range(min=0, max=1440)),
+    vol.Optional("end_minutes_ago"): vol.All(vol.Coerce(float), vol.Range(min=0, max=1440)),
 })
 
 SLEEP_SCHEMA = vol.Schema({
@@ -1081,6 +1091,54 @@ async def async_register_services(hass: HomeAssistant):
 
     _get_coordinator = get_coordinator
 
+
+    # ----- sleep blockers (read only) -----
+    def _clock(ts):
+        local = dt_util.as_local(dt_util.utc_from_timestamp(ts))
+        return f"{local.hour % 12 or 12}:{local.minute:02d} {'AM' if local.hour < 12 else 'PM'}"
+
+    async def check_sleep(call: ServiceCall) -> ServiceResponse:
+        """
+        May this sleep action be written? Reads only. Answers ok, reason, message (plain words),
+        conflicts, suggest (a fix that fits, times as minutes ago), running and unended (sleeps
+        left open by mistake). See client/sleep_rules.py for the rules.
+        """
+        data = call.data
+        coordinator = _get_coordinator(hass)
+        baby_id = await _get_baby_id(coordinator, data)
+        name = coordinator.baby_name_for(baby_id) or "The baby"
+        tl = await hass.async_add_executor_job(coordinator.baby_tracker.db.get_sleep_timeline, baby_id)
+        now = tl["now"]
+        at = lambda key: None if data.get(key) is None else now - data[key] * 60  # noqa: E731
+        action = data["action"]
+        start, end = at("start_minutes_ago"), at("end_minutes_ago")
+        if action in ("start", "care") and start is None:
+            start = now
+        if action in ("stop", "restart") and end is None:
+            end = now
+        if action == "restart" and start is None:
+            start = end
+        running = tl["running"]
+        result = sleep_rules.check(tl["timeline"], action, now, start=start, end=end, running=running)
+        ago = lambda ts: None if ts is None else round((now - ts) / 60, 1)  # noqa: E731
+        iso = lambda ts: None if ts is None else dt_util.as_local(dt_util.utc_from_timestamp(ts)).isoformat()  # noqa: E731
+        entry = lambda e: {"object_type": e["object_type"], "object_id": e["object_id"], "kind": e["kind"],  # noqa: E731
+                           "time": iso(e["start"]), "end_time": iso(e["end"]), "minutes_ago": ago(e["start"])}
+        suggest = result["suggest"]
+        return {
+            "ok": result["ok"],
+            "reason": result["reason"],
+            "message": sleep_rules.message(name, action, result, start, running, _clock),
+            "conflicts": [entry(e) for e in result["conflicts"]],
+            "suggest": None if not suggest else {
+                "action": suggest["action"],
+                "start_minutes_ago": ago(suggest["start"]), "end_minutes_ago": ago(suggest["end"]),
+                "start": iso(suggest["start"]), "end": iso(suggest["end"]),
+            },
+            "running": None if not running else {**entry(running), "minutes_ago": ago(running["start"])},
+            "unended": [entry(e) for e in tl["unended"]],
+        }
+
     # Register the services
     hass.services.async_register(
         DOMAIN, "add_diaper", add_diaper, schema=DIAPER_SCHEMA
@@ -1114,6 +1172,9 @@ async def async_register_services(hass: HomeAssistant):
     )
     hass.services.async_register(
         DOMAIN, "log_sleep", log_sleep, schema=SLEEP_SCHEMA
+    )
+    hass.services.async_register(
+        DOMAIN, "check_sleep", check_sleep, schema=CHECK_SLEEP_SCHEMA, supports_response=SupportsResponse.ONLY
     )
     hass.services.async_register(
         DOMAIN, "log_growth", log_growth, schema=GROWTH_SCHEMA

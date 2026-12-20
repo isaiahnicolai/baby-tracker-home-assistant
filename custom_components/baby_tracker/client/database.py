@@ -3749,6 +3749,51 @@ class BabyTrackerLocalDatabase:
             return f"{object_type.lower()} {extra[0].lower()}" if extra[0] else object_type.lower()
         return object_type.lower()
 
+    def get_sleep_timeline(self, baby_id: str, within_hours: float = 50) -> Dict:
+        """
+        What sleep_rules.check needs for one baby: every record from the last within_hours as
+        {object_type, object_id, kind, start, end} (POSIX seconds; a point entry has end == start,
+        nursing and sleeps span their minutes), oldest first, plus "running": the sleep that is
+        running now (the newest sleep, not ended, started less than a day ago) or None.
+
+        A sleep that never ended but is not the newest one (left open by mistake) does not keep
+        running in the timeline: it counts as a moment at its start, and it is listed under
+        "unended" so it can be shown and fixed.
+        """
+        now = self._now().timestamp()
+        since = now - within_hours * 3600
+        timeline = []
+        conn = self._connect()
+        try:
+            cursor = conn.cursor()
+            for object_type, alias, select in self._RECENT_QUERIES:
+                if not self._table_exists(cursor, records.record_type(object_type).table):
+                    continue
+                sql = (f"{select} WHERE {alias}BabyID = ? AND {alias}Time >= ? "
+                       f"ORDER BY {alias}Time, {alias}Timestamp")
+                for object_id, time, _timestamp, _note, *extra in cursor.execute(sql, (baby_id, since)).fetchall():
+                    time = time or 0
+                    end = time
+                    if object_type == "Sleep":
+                        end = time + (extra[0] or 0) * 60 if extra[0] else None
+                    elif object_type == "Nursing":
+                        left, right, both = (value or 0 for value in extra)
+                        end = time + ((left + right) or both) * 60
+                    timeline.append({"object_type": object_type, "object_id": object_id, "start": time, "end": end,
+                                     "kind": self._recent_kind(object_type, tuple(extra), now, time)})
+        finally:
+            conn.close()
+        timeline.sort(key=lambda e: (e["start"], e["object_id"]))
+        sleeps = [e for e in timeline if e["object_type"] == "Sleep"]
+        newest = sleeps[-1] if sleeps else None
+        running = newest if newest and newest["end"] is None and now - newest["start"] < IN_PROGRESS_SLEEP_SECONDS else None
+        unended = []
+        for entry in sleeps:
+            if entry["end"] is None and entry is not running:
+                entry["end"] = entry["start"]
+                unended.append(entry)
+        return {"timeline": timeline, "running": running, "unended": unended, "now": now}
+
     def get_recent_records(self, baby_id: str, limit: int = 10, within_hours: Optional[float] = None) -> List[Dict]:
         """
         The newest records of one baby across every type that can be logged here, newest

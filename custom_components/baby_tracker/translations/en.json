@@ -936,6 +936,32 @@
         }
       }
     },
+    "check_sleep": {
+      "name": "Check Sleep Times",
+      "description": "Checks, without writing anything, whether a sleep start, stop or nap fits around the baby's other entries (another sleep, or a diaper, feed, nursing, medicine, temperature and other care that needs the baby awake). Answers with the entries in the way and a suggested fix.",
+      "fields": {
+        "baby_name": {
+          "name": "Baby Name",
+          "description": "Name of the baby (required when you have more than one baby)."
+        },
+        "device_id": {
+          "name": "Baby",
+          "description": "The baby's Baby Tracker device (instead of Baby Name)."
+        },
+        "action": {
+          "name": "Action",
+          "description": "start (a sleep that keeps running), stop (end the running sleep), add (a finished nap), restart (end the running sleep and start a new one), care (something that needs the baby awake)."
+        },
+        "start_minutes_ago": {
+          "name": "Start (minutes ago)",
+          "description": "When the sleep starts, or when the care happens (0 = now)."
+        },
+        "end_minutes_ago": {
+          "name": "End (minutes ago)",
+          "description": "When the sleep ends (0 = now)."
+        }
+      }
+    },
     "log_sleep": {
       "name": "Log Sleep",
       "description": "Logs the start or the end of a sleep to Baby Tracker.",

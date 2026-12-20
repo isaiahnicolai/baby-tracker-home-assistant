@@ -487,6 +487,43 @@ log_vaccine:
       selector:
         datetime:
 
+check_sleep:
+  fields:
+    baby_name:
+      required: false
+      selector:
+        text:
+    device_id:
+      required: false
+      selector:
+        device:
+          filter:
+            - integration: baby_tracker
+    action:
+      required: true
+      selector:
+        select:
+          options:
+            - start
+            - stop
+            - add
+            - restart
+            - care
+    start_minutes_ago:
+      required: false
+      selector:
+        number:
+          min: 0
+          max: 1440
+          step: any
+    end_minutes_ago:
+      required: false
+      selector:
+        number:
+          min: 0
+          max: 1440
+          step: any
+
 log_sleep:
   fields:
     baby_name:
