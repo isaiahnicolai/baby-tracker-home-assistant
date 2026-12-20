@@ -138,6 +138,8 @@ SLEEP_SCHEMA = vol.Schema({
     **RECORD_FIELDS,
     vol.Required("is_start"): cv.boolean,
     vol.Optional("note", default=""): cv.string,
+    # with is_start: a sleep that is already over, written as one finished record (a nap added afterwards)
+    vol.Optional("duration"): vol.All(vol.Coerce(int), vol.Range(min=1, max=1440)),
 })
 
 GROWTH_SCHEMA = vol.Schema({
@@ -309,10 +311,11 @@ async def async_log_bottle(hass, coordinator, baby_id, amount, is_english, *, pu
     await coordinator.async_request_refresh()
 
 
-async def async_log_sleep(hass, coordinator, baby_id, is_start, *, note="", moment=None):
-    """Log the start of a sleep, or the end of the one in progress."""
+async def async_log_sleep(hass, coordinator, baby_id, is_start, *, note="", moment=None, duration=None):
+    """Log the start of a sleep, the end of the one in progress, or (a start with a duration) a whole finished sleep."""
     result = await hass.async_add_executor_job(
-        coordinator.baby_tracker.log_sleep_event, baby_id, is_start, note, dt_util.as_utc(moment) if moment else None,
+        partial(coordinator.baby_tracker.log_sleep_event, baby_id, is_start, note,
+                dt_util.as_utc(moment) if moment else None, duration=duration),
     )
     check_result(result, "start sleep" if is_start else "end sleep")
     await coordinator.async_request_refresh()
@@ -738,7 +741,8 @@ async def async_register_services(hass: HomeAssistant):
         baby_id = await _get_baby_id(coordinator, data)
 
         is_start = data.get("is_start", True)
-        await async_log_sleep(hass, coordinator, baby_id, is_start, note=data.get("note", ""), moment=_utc(data))
+        await async_log_sleep(hass, coordinator, baby_id, is_start, note=data.get("note", ""), moment=_utc(data),
+                              duration=data.get("duration"))
 
         _LOGGER.info(f"Logged sleep {'start' if is_start else 'end'}")
         await coordinator.async_request_refresh()

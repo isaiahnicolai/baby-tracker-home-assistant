@@ -985,6 +985,10 @@
         "time": {
           "name": "Time",
           "description": "When the baby fell asleep or woke up (defaults to now)."
+        },
+        "duration": {
+          "name": "Duration",
+          "description": "For a sleep that is already over (with Is Start on): how many minutes it lasted. It is logged as one finished sleep."
         }
       }
     },

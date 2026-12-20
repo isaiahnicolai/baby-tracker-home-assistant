@@ -229,3 +229,29 @@ def test_a_selection_needs_a_name(tracker, server):
     for create in (tracker.create_medicine, tracker.create_food):
         assert create("   ")["status"] == "error"
     assert server.uploads == []
+
+
+def test_a_nap_added_afterwards_is_one_finished_record(tracker, server, query):
+    """Found live 2026-12-20: a nap added as a start then an end ended an OLDER open sleep with the same start time
+    and left the new start open. With a duration it is one finished record, and other open sleeps are left alone."""
+    from datetime import datetime
+
+    fell_asleep = datetime(2026, 3, 1, 6, 7, 50, tzinfo=UTC)
+    assert tracker.log_sleep_event(TWIN, is_start=True, time=fell_asleep)["status"] == "success"   # left open by mistake
+    left_open = server.uploads[-1]["record"]["objectID"]
+    uploads = len(server.uploads)
+
+    assert tracker.log_sleep_event(TWIN, is_start=True, time=fell_asleep, duration=19)["status"] == "success"
+    assert len(server.uploads) == uploads + 1                      # one record, no end that could pick the wrong sleep
+    nap = server.uploads[-1]
+    assert nap["OPCode"] == "0" and nap["record"]["duration"] == 19 and nap["record"]["objectID"] != left_open
+    assert query("SELECT Duration FROM Sleep WHERE ID=?", (nap["record"]["objectID"],)) == [(19,)]
+    assert query("SELECT Duration FROM Sleep WHERE ID=?", (left_open,)) == [(0,)]   # untouched
+
+
+def test_a_finished_nap_needs_a_real_length(tracker, server):
+    uploads = len(server.uploads)
+    for bad in (0, 0.2, 1441):
+        assert tracker.log_sleep_event(TWIN, is_start=True, duration=bad)["status"] == "error"
+    assert tracker.log_sleep_event(TWIN, is_start=False, duration=30)["status"] == "error"   # an end has no duration
+    assert len(server.uploads) == uploads                         # nothing sent

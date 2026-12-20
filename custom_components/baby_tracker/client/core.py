@@ -1655,7 +1655,7 @@ class BabyTracker:
             _LOGGER.error(f"Failed to add medicine record: {str(e)}")
             return {"status": "error", "message": f"Failed to add medicine record: {str(e)}"}
 
-    def log_sleep_event(self, baby_id, is_start=True, note="", time=None):
+    def log_sleep_event(self, baby_id, is_start=True, note="", time=None, duration=None):
         """
         Log a sleep start or end event.
 
@@ -1665,6 +1665,9 @@ class BabyTracker:
             note: Optional note text
             time: When it happened, a datetime or "YYYY-MM-DD HH:MM:SS +0000"
                 (defaults to now)
+            duration: With is_start, a sleep that is already over: its length in
+                minutes. It is written as ONE finished record, so it never ends
+                some other open sleep (as a start followed by an end could)
 
         Returns:
             dict: Result of the operation
@@ -1682,12 +1685,21 @@ class BabyTracker:
             time_unix = int(current_time.timestamp())
             time_str = current_time.strftime("%Y-%m-%d %H:%M:%S +0000")
 
+            if duration is not None and not is_start:
+                return {"status": "error", "message": "A duration goes with the start of a sleep"}
+            if duration is not None:
+                # Minutes, as the app keeps them; never 0, which means "still sleeping"
+                duration = int(round(float(duration)))
+                if duration < 1:
+                    return {"status": "error", "message": "A finished sleep lasts at least a minute"}
+                if duration > 1440:
+                    return {"status": "error", "message": "A sleep can't last more than a day"}
             if is_start:
-                # Starting sleep: post with duration = 0
+                # Starting sleep: post with duration = 0, or a finished sleep with its length
                 response = self.api.post_sleep(
                     baby_id=baby_id,
                     time_str=time_str,
-                    duration=0,
+                    duration=duration or 0,
                     note=note
                 )
                 _LOGGER.info(f"Sleep started for baby {baby_id}, objectID: {response.get('objectID')}")

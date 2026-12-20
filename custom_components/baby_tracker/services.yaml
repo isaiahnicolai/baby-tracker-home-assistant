@@ -548,6 +548,14 @@ log_sleep:
       required: false
       selector:
         datetime:
+    duration:
+      required: false
+      example: 45
+      selector:
+        number:
+          min: 1
+          max: 1440
+          unit_of_measurement: min
 
 log_activity:
   fields:
