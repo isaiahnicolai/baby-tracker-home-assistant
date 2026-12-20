@@ -83,6 +83,12 @@ def test_too_short_a_nap_is_not_suggested():
     assert not result["ok"] and result["suggest"] is None
 
 
+def test_a_sleep_left_open_by_mistake_blocks_nothing():
+    orphan = {**sleep(30, 30, "ORPHAN"), "unended": True}
+    result = check([orphan, point("wet diaper", "Diaper", 10)], "start", NOW, start=ago(30))
+    assert result["conflicts"] == [{**point("wet diaper", "Diaper", 10)}] and result["suggest"]["end"] == ago(10)
+
+
 # ---- stop: the running sleep ends at E
 
 def test_stop_with_nothing_in_between_is_fine():
@@ -179,7 +185,9 @@ def test_the_database_timeline_reproduces_the_bug(tracker, apply):
     # the newest sleep has ended, so nothing is running; the orphan is listed and no longer runs
     assert tl["running"] is None
     assert [e["object_id"] for e in tl["unended"]] == ["ORPHAN"] and by_id["ORPHAN"]["end"] == by_id["ORPHAN"]["start"]
-    result = check(tl["timeline"], "start", tl["now"], start=tl["now"] - 20 * 60)  # after the orphan, before the diaper
+    assert by_id["ORPHAN"]["unended"] is True
+    # starting again where the orphan started: the orphan does not block, the diaper does
+    result = check(tl["timeline"], "start", tl["now"], start=by_id["ORPHAN"]["start"])
     assert not result["ok"] and result["suggest"]["end"] == by_id["D1"]["start"]
 
 

@@ -11,6 +11,8 @@ times are POSIX seconds, and each entry of the timeline is a dict with
   object_type, object_id, kind (a short label such as "wet diaper"),
   start (seconds) and end (seconds, or None for a sleep that has not ended).
 A point entry (a diaper) has end == start; nursing and sleeps span their duration.
+An entry with unended=True (a sleep left open long ago, or behind a later sleep) is a
+mistake to fix, not a real sleep, so it blocks nothing.
 
 check() answers one question: may this sleep action be written as asked? It returns
   ok          True when nothing is in the way
@@ -86,6 +88,7 @@ def check(timeline, action, now, start=None, end=None, running=None):
     """
     if action not in ACTIONS:
         raise ValueError(f"unknown action {action!r}")
+    timeline = [e for e in timeline if not e.get("unended")]
     running_id = running["object_id"] if running else None
 
     if action == "start":

@@ -3791,6 +3791,7 @@ class BabyTrackerLocalDatabase:
         for entry in sleeps:
             if entry["end"] is None and entry is not running:
                 entry["end"] = entry["start"]
+                entry["unended"] = True  # a mistake to fix, not a sleep: it blocks nothing
                 unended.append(entry)
         return {"timeline": timeline, "running": running, "unended": unended, "now": now}
 
