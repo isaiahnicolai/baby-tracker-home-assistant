@@ -33,6 +33,12 @@ AWAKE_TYPES = frozenset({
     "Bath", "Growth", "Vaccine", "DoctorVisit",
 })
 ACTIONS = ("start", "stop", "add", "restart", "care", "end")
+
+
+def is_awake(e):
+    """Needs the baby awake. A bath is an activity named Bath (the apps have no bath screen), so it counts too."""
+    return e["object_type"] in AWAKE_TYPES or (
+        e["object_type"] == "OtherActivity" and (e.get("kind") or "").split(" ")[0] == "bath")
 MIN_NAP = 60  # seconds: a suggested nap shorter than this is not worth offering
 
 
@@ -45,7 +51,7 @@ def _sleeps(timeline, exclude=None):
 
 
 def _awake(timeline):
-    return [e for e in timeline if e["object_type"] in AWAKE_TYPES]
+    return [e for e in timeline if is_awake(e)]
 
 
 def _result(conflicts, reason, suggest=None):
@@ -55,11 +61,13 @@ def _result(conflicts, reason, suggest=None):
 
 def _open_from(timeline, t, now, exclude=None):
     """A sleep left running from t: nothing may overlap or come after it."""
-    sleeps = [s for s in _sleeps(timeline, exclude) if _end(s, now) > t]
+    # a sleep still running goes on past now, so a start at (or after) now is inside it too
+    covers = lambda s: s["start"] <= t and (s["end"] is None or t < s["end"])  # noqa: E731
+    sleeps = [s for s in _sleeps(timeline, exclude) if _end(s, now) > t or covers(s)]
     awake = [a for a in _awake(timeline) if a["end"] > t]
     if not sleeps and not awake:
         return _result([], "ok")
-    inside = any(s["start"] <= t < _end(s, now) for s in sleeps)
+    inside = any(covers(s) for s in sleeps)
     if inside:
         return _result(sleeps + awake, "inside_sleep")
     # the first thing after t ends the nap that really happened
@@ -85,7 +93,7 @@ def _window_end(timeline, sleep, now):
     """Until when an open sleep could have lasted: the next thing logged after its start, else now."""
     after = [e["start"] for e in timeline
              if e["object_id"] != sleep["object_id"] and e["start"] > sleep["start"]
-             and (e["object_type"] == "Sleep" or e["object_type"] in AWAKE_TYPES)]
+             and (e["object_type"] == "Sleep" or is_awake(e))]
     return min(after) if after else now
 
 

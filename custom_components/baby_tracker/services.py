@@ -140,12 +140,20 @@ END_SLEEP_SCHEMA = vol.Schema({
     vol.Required("object_id"): cv.string,
 })
 
+
+def _not_yes_no(value):
+    """A number of minutes, never true/false (which would quietly become 1 or 0)."""
+    if isinstance(value, bool):
+        raise vol.Invalid("expected a number of minutes")
+    return value
+
 SLEEP_SCHEMA = vol.Schema({
     **RECORD_FIELDS,
     vol.Required("is_start"): cv.boolean,
     vol.Optional("note", default=""): cv.string,
     # with is_start: a sleep that is already over, written as one finished record (a nap added afterwards)
-    vol.Optional("duration"): vol.All(vol.Coerce(int), vol.Range(min=1, max=1440)),
+    # minutes; rounded to whole minutes where it is written (45.9 is 46, not 45); no yes/no values
+    vol.Optional("duration"): vol.All(_not_yes_no, vol.Coerce(float), vol.Range(min=0.5, max=1440)),
 })
 
 GROWTH_SCHEMA = vol.Schema({
@@ -1383,6 +1391,7 @@ async def async_unregister_services(hass: HomeAssistant):
         "create_food",
         "log_sleep",
         "end_sleep",
+        "check_sleep",
         "log_growth",
         "log_milestone",
         "log_doctor_visit",

@@ -17,6 +17,8 @@ from .dbconn import remove_sidecar_files
 from .models import Baby
 from .transaction import OP_UPDATE
 
+FUTURE_SLACK_SECONDS = 60   # a time this far ahead of HA's clock is a clock difference, more is a mistake
+
 _LOGGER = logging.getLogger(__name__)
 
 PICTURE_RETRY_SECONDS = 24 * 3600  # how long a picture the server doesn't have is left alone
@@ -1685,8 +1687,13 @@ class BabyTracker:
             time_unix = int(current_time.timestamp())
             time_str = current_time.strftime("%Y-%m-%d %H:%M:%S +0000")
 
+            now_unix = int(datetime.now(timezone.utc).timestamp())
+            if time_unix > now_unix + FUTURE_SLACK_SECONDS:
+                return {"status": "error", "message": "That time hasn't happened yet"}
             if duration is not None and not is_start:
                 return {"status": "error", "message": "A duration goes with the start of a sleep"}
+            if duration is not None and not time:
+                return {"status": "error", "message": "A finished sleep needs the time it began"}
             if duration is not None:
                 # Minutes, as the app keeps them; never 0, which means "still sleeping"
                 duration = int(round(float(duration)))
@@ -1694,7 +1701,14 @@ class BabyTracker:
                     return {"status": "error", "message": "A finished sleep lasts at least a minute"}
                 if duration > 1440:
                     return {"status": "error", "message": "A sleep can't last more than a day"}
+                if time_unix + duration * 60 > now_unix + FUTURE_SLACK_SECONDS:
+                    return {"status": "error", "message": "That sleep would end in the future"}
             if is_start:
+                # never a second sleep inside one that is still open (running, or left open by mistake):
+                # that sleep is ended instead (sleep_rules: open_sleep). No force gets past this.
+                inside = self._inside_open_sleep(baby_id, time_unix)
+                if inside:
+                    return {"status": "error", "message": inside}
                 # Starting sleep: post with duration = 0, or a finished sleep with its length
                 response = self.api.post_sleep(
                     baby_id=baby_id,
@@ -1717,18 +1731,23 @@ class BabyTracker:
                 _LOGGER.debug(f"Querying for active sleep with BabyID={baby_id}")
 
                 # Use a proper connection - BabyTrackerLocalDatabase does not have a .conn attribute
+                # the running sleep is the NEWEST sleep, if it has not ended (as the sensors and
+                # check_sleep see it); an older one left open by mistake is ended with end_sleep
                 conn = sqlite3.connect(self.db_path)
                 try:
-                    cursor = conn.execute('''
-                        SELECT ID, Time FROM Sleep
-                        WHERE BabyID = ? AND Duration = 0 AND Time >= ?
-                        ORDER BY Time DESC
+                    newest = conn.execute('''
+                        SELECT ID, Time, Duration FROM Sleep
+                        WHERE BabyID = ? AND Time >= ?
+                        ORDER BY Time DESC, ID DESC
                         LIMIT 1
-                    ''', (baby_id, time_unix - IN_PROGRESS_SLEEP_SECONDS))
-
-                    row = cursor.fetchone()
+                    ''', (baby_id, time_unix - IN_PROGRESS_SLEEP_SECONDS)).fetchone()
                 finally:
                     conn.close()
+                row = newest[:2] if newest and not newest[2] else None
+                if newest and newest[2]:
+                    return {"status": "error", "message": (
+                        "No sleep is running: the newest sleep has already ended. A sleep left open "
+                        "earlier by mistake is ended with End it (end_sleep)")}
 
                 _LOGGER.debug(f"Active sleep query result: {row}")
                 if row:
@@ -1764,6 +1783,21 @@ class BabyTracker:
             _LOGGER.error(f"Failed to log sleep event: {str(e)}")
             return {"status": "error", "message": f"Failed to log sleep event: {str(e)}"}
 
+    def _inside_open_sleep(self, baby_id, t):
+        """Plain words when t falls inside a sleep that is still open (running or left open), else None."""
+        db = self.db
+        if not db:
+            return None
+        from . import sleep_rules
+        tl = db.get_sleep_timeline(baby_id)
+        match = sleep_rules._open_match(tl["timeline"], t, tl["now"], tl["running"])
+        if not match:
+            return None
+        start = datetime.fromtimestamp(match[0]["start"], self.tz or timezone.utc)
+        clock = f"{start.hour % 12 or 12}:{start.minute:02d} {'AM' if start.hour < 12 else 'PM'}"
+        return (f"That is inside the sleep from {clock}, which is still open. End that sleep "
+                "instead (Stop sleep, or End it); a second sleep is not written")
+
     def end_sleep(self, baby_id, object_id, time=None):
         """
         End ONE open sleep, chosen by its objectID, at time (a datetime or the sync format; defaults to
@@ -1777,6 +1811,8 @@ class BabyTracker:
             if time and not isinstance(time, datetime):
                 time = datetime.strptime(time, "%Y-%m-%d %H:%M:%S %z")
             end = int((time.astimezone(timezone.utc) if time else datetime.now(timezone.utc)).timestamp())
+            if end > int(datetime.now(timezone.utc).timestamp()) + FUTURE_SLACK_SECONDS:
+                return {"status": "error", "message": "That time hasn't happened yet"}
             conn = sqlite3.connect(self.db_path)
             try:
                 row = conn.execute("SELECT Time, Duration, Note FROM Sleep WHERE ID = ? AND BabyID = ?",
@@ -2366,7 +2402,7 @@ def _serialized_write(method):
 
 
 for _name, _method in list(vars(BabyTracker).items()):
-    if callable(_method) and _name.startswith(("add_", "log_", "delete_", "undo_", "attach_")):
+    if callable(_method) and _name.startswith(("add_", "log_", "delete_", "undo_", "attach_", "end_")):
         setattr(BabyTracker, _name, _serialized_write(_method))
     elif callable(_method) and _name in ("authenticate", "sync", "force_resync"):
         setattr(BabyTracker, _name, _serialized(_method))

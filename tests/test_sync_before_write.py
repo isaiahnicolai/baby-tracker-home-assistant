@@ -158,3 +158,18 @@ def test_a_signed_out_tracker_just_reports_it(app_db, server):
     tracker = BabyTracker(db_path=str(app_db), time_zone="America/Chicago", sync_before_write=True)
     assert tracker.add_diaper(AVA, None)["status"] == "error"
     assert server.requests == []
+
+
+def test_ending_a_forgotten_sleep_sees_what_a_phone_did_first(syncing, server, query):
+    """Audit 2026-12-20: end_sleep wrote without the lock and the sync before it, so a phone's newer end and
+    note were overwritten by HA's stale copy. Now it syncs first and finds the sleep already ended."""
+    server.publish(IPHONE, [{**sleep("PHONE-NAP", minutes_ago=90), "note": "first"}])
+    syncing.sync()
+    assert query("SELECT Duration FROM Sleep WHERE ID='PHONE-NAP'") == [(0,)]
+    ended = {**sleep("PHONE-NAP", minutes_ago=90, duration=20), "note": "woke crying", "timestamp": stamp(1)}
+    server.publish(IPHONE, [ended], op=1)
+    syncing._last_good_sync = None
+    result = syncing.end_sleep(AVA, "PHONE-NAP")
+    assert result["status"] == "error" and "already ended" in result["message"]
+    assert server.uploads == []
+    assert query("SELECT Duration, Note FROM Sleep WHERE ID='PHONE-NAP'") == [(20, "woke crying")]

@@ -322,3 +322,21 @@ def test_the_message_for_an_open_sleep_offers_to_end_it():
     result = check([running], "add", NOW, start=ago(53), end=ago(34), running=running)
     assert message("Basil", "add", result, ago(53), running, clock) == \
         "Basil has been asleep since 6:07 AM. End that sleep at 6:26 AM instead?"
+
+
+# --- audit 2026-12-20 ---------------------------------------------------------------------------------------
+
+
+def test_a_start_just_now_while_asleep_is_inside_that_sleep():
+    """check(start at now) with a sleep running answered ok: the running sleep 'ended' now and nothing was > now."""
+    running = {"object_type": "Sleep", "object_id": "R", "kind": "sleep", "start": 1000, "end": None}
+    r = check([running], "start", 5000, start=5000)
+    assert not r["ok"] and r["reason"] == "inside_sleep"
+
+
+def test_a_bath_counts_as_awake_though_it_is_an_activity():
+    """Baths are written as an activity named Bath (the apps have no bath screen); one during a nap is in the way."""
+    bath = {"object_type": "OtherActivity", "object_id": "B", "kind": "bath 10 min", "start": 3000, "end": 3000}
+    tummy = {"object_type": "OtherActivity", "object_id": "T", "kind": "tummy time", "start": 3500, "end": 3500}
+    r = check([bath, tummy], "add", 9000, start=2000, end=4000)
+    assert not r["ok"] and [c["object_id"] for c in r["conflicts"]] == ["B"]
