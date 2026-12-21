@@ -30,4 +30,7 @@ jobs:
           # Same Python as the Home Assistant release pinned in requirements_test.txt
           python-version: "3.14"
       - run: pip install -r requirements_test.txt -e .
+      # Home Assistant's own pins for the libraries its components use (see newest-home-assistant.yml)
+      - name: Use the library versions this Home Assistant release ships with
+        run: pip install -r requirements_test.txt -e . -c "$(python -c 'import homeassistant, pathlib; print(pathlib.Path(homeassistant.__file__).with_name("package_constraints.txt"))')"
       - run: scripts/test -q

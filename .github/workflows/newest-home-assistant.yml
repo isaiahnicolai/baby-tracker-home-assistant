@@ -21,6 +21,11 @@ jobs:
           python-version: "3.14"
       - name: Install the newest test harness (it pins the newest Home Assistant)
         run: pip install --upgrade -e . pytest tzdata PyTurboJPEG pytest-homeassistant-custom-component
+      # pip ignores Home Assistant's own pins for libraries its components use, so a fresh install
+      # can pull a newer one than any Home Assistant release ships (habluetooth 10 broke the test
+      # harness this way). Reinstall with the installed release's pins, as Home Assistant itself does.
+      - name: Use the library versions this Home Assistant release ships with
+        run: pip install --upgrade -e . pytest tzdata PyTurboJPEG pytest-homeassistant-custom-component -c "$(python -c 'import homeassistant, pathlib; print(pathlib.Path(homeassistant.__file__).with_name("package_constraints.txt"))')"
       - name: Show the versions under test
         run: pip show homeassistant pytest-homeassistant-custom-component | grep -E '^(Name|Version)'
       - run: python -m pytest tests/ha -q
