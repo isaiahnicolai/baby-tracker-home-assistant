@@ -112,7 +112,7 @@ def _open_match(timeline, t, now, running, include_running=True):
 
 def _end_instead(match, until):
     sleep, w = match
-    e = min(until, w)
+    e = min(until, w, sleep["start"] + 86400)   # a sleep lasts at most a day (end_sleep refuses longer)
     suggest = {"action": "end", "object_id": sleep["object_id"], "start": sleep["start"], "end": e} \
         if e - sleep["start"] >= MIN_NAP else None
     return {"ok": False, "conflicts": [{**sleep, "end": None}], "suggest": suggest, "reason": "open_sleep"}

@@ -123,8 +123,8 @@ def test_starting_inside_a_forgotten_sleeps_window_offers_to_end_it():
     orphan = {**sleep(30, 30, "ORPHAN"), "unended": True}
     result = check([orphan, point("wet diaper", "Diaper", 10)], "start", NOW, start=ago(20))
     assert result["reason"] == "open_sleep" and result["suggest"]["end"] == ago(10)   # it lasted until the diaper
-    old = {**sleep(2000, 2000, "OLD"), "unended": True}   # over a day old with nothing after it: ends where the new start is
-    assert check([old], "start", NOW, start=ago(100))["suggest"]["end"] == ago(100)
+    old = {**sleep(2000, 2000, "OLD"), "unended": True}   # over a day old with nothing after it: at most a day long
+    assert check([old], "start", NOW, start=ago(100))["suggest"]["end"] == ago(2000 - 1440)   # (end_sleep refuses longer)
 
 
 def test_a_nap_added_inside_the_running_sleep_ends_the_running_sleep():
@@ -340,3 +340,16 @@ def test_a_bath_counts_as_awake_though_it_is_an_activity():
     tummy = {"object_type": "OtherActivity", "object_id": "T", "kind": "tummy time", "start": 3500, "end": 3500}
     r = check([bath, tummy], "add", 9000, start=2000, end=4000)
     assert not r["ok"] and [c["object_id"] for c in r["conflicts"]] == ["B"]
+
+
+def test_a_bath_with_a_length_spans_it():
+    bath = {"object_type": "OtherActivity", "object_id": "B", "kind": "bath 15 min", "start": 3000, "end": 3900}
+    r = check([bath], "add", 9000, start=3500, end=5000)       # a nap from inside the bath
+    assert not r["ok"] and [c["object_id"] for c in r["conflicts"]] == ["B"]
+
+
+def test_ending_a_sleep_forgotten_long_ago_is_suggested_within_a_day():
+    """Left open 30 h ago with nothing after it: "End that sleep at <now>" was refused by end_sleep (over a day)."""
+    old = {"object_type": "Sleep", "object_id": "OLD", "kind": "sleep", "start": 0, "end": 0, "unended": True}
+    r = check([old], "add", 30 * 3600, start=20 * 3600, end=21 * 3600)
+    assert r["reason"] == "open_sleep" and r["suggest"]["end"] <= 86400

@@ -1696,7 +1696,7 @@ class BabyTracker:
                 return {"status": "error", "message": "A finished sleep needs the time it began"}
             if duration is not None:
                 # Minutes, as the app keeps them; never 0, which means "still sleeping"
-                duration = int(round(float(duration)))
+                duration = int(float(duration) + 0.5)   # half up: 0.5 is 1 minute (round() makes it 0)
                 if duration < 1:
                     return {"status": "error", "message": "A finished sleep lasts at least a minute"}
                 if duration > 1440:
@@ -1757,7 +1757,10 @@ class BabyTracker:
                         return {"status": "error", "message": "The sleep can't end before it started"}
                     # Minutes (the API's unit). Never 0: a Duration of 0 means "still sleeping",
                     # so a sleep ended within its first minute would stay open
-                    duration_minutes = max(1, round(duration_seconds / 60))
+                    # whole minutes UP TO the wake-up, never past it: rounded to the nearest minute, the end could
+                    # be stored up to 30 s after the time asked for, and a new nap or a diaper logged at that
+                    # time then fell inside the sleep (review 2026-12-20)
+                    duration_minutes = max(1, duration_seconds // 60)
 
                     _LOGGER.debug(f"Found active sleep: objectID={sleep_object_id}, start_time={start_time}, duration={duration_minutes}min")
 
@@ -1766,7 +1769,7 @@ class BabyTracker:
                     # the sleep keeps the note it was started with (as the app keeps it); a note given with the
                     # stop goes on a new line after it (found 2026-12-20: the stop's note replaced the start's)
                     kept = (newest[3] or "").strip()
-                    note = kept if not note or note.strip() in kept.split("\n") else (f"{kept}\n{note}" if kept else note)
+                    note = kept if not note or note.strip() in [x.strip() for x in kept.splitlines()] else (f"{kept}\n{note}" if kept else note)
                     response = self.api.update_sleep(
                         baby_id=baby_id,
                         object_id=sleep_object_id,
@@ -1794,10 +1797,15 @@ class BabyTracker:
             return None
         from . import sleep_rules
         tl = db.get_sleep_timeline(baby_id)
-        match = sleep_rules._open_match(tl["timeline"], t, tl["now"], tl["running"])
-        if not match:
-            return None
-        start = datetime.fromtimestamp(match[0]["start"], self.tz or timezone.utc)
+        running = tl["running"]
+        if running and t >= running["start"]:
+            open_ = running   # a running sleep goes on until it is stopped, whatever was logged after its start
+        else:
+            match = sleep_rules._open_match(tl["timeline"], t, tl["now"], running)
+            if not match:
+                return None
+            open_ = match[0]
+        start = datetime.fromtimestamp(open_["start"], self.tz or timezone.utc)
         clock = f"{start.hour % 12 or 12}:{start.minute:02d} {'AM' if start.hour < 12 else 'PM'}"
         return (f"That is inside the sleep from {clock}, which is still open. End that sleep "
                 "instead (Stop sleep, or End it); a second sleep is not written")
@@ -1833,7 +1841,7 @@ class BabyTracker:
                 return {"status": "error", "message": "The sleep can't end before it started"}
             if seconds > 86400:
                 return {"status": "error", "message": "A sleep can't last more than a day"}
-            minutes = max(1, round(seconds / 60))   # never 0: 0 means still sleeping
+            minutes = max(1, seconds // 60)   # whole minutes up to the end, never past it; never 0 (still sleeping)
             start_str = datetime.fromtimestamp(int(start), timezone.utc).strftime("%Y-%m-%d %H:%M:%S +0000")
             self.api.update_sleep(baby_id=baby_id, object_id=object_id, time_str=start_str,
                                   duration_minutes=minutes, note=note or "")

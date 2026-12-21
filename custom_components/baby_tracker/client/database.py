@@ -3779,6 +3779,8 @@ class BabyTrackerLocalDatabase:
                     elif object_type == "Nursing":
                         left, right, both = (value or 0 for value in extra)
                         end = time + ((left + right) or both) * 60
+                    elif object_type == "OtherActivity" and len(extra) > 1 and extra[1]:
+                        end = time + extra[1] * 60   # an activity with a length (a 15-minute bath) spans it
                     timeline.append({"object_type": object_type, "object_id": object_id, "start": time, "end": end,
                                      "kind": self._recent_kind(object_type, tuple(extra), now, time)})
         finally:
