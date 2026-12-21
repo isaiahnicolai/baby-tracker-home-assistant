@@ -4,3 +4,5 @@ set -e
 cd "$(dirname "$0")/.."
 python3 -m pip install --upgrade pip
 python3 -m pip install --requirement requirements.txt
+# Match the library versions this Home Assistant release ships with; pip ignores its pins otherwise
+python3 -m pip install --requirement requirements.txt --constraint "$(python3 -c 'import homeassistant, pathlib; print(pathlib.Path(homeassistant.__file__).with_name("package_constraints.txt"))')"
