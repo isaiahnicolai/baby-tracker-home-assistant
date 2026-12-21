@@ -1,1539 +1,1002 @@
-"""Sensor platform for Baby Tracker integration."""
-import logging
-from datetime import UTC, datetime, timedelta
+"""Sensors for Baby Tracker (Nighp)."""
 
-from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
-from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import (
-    EntityCategory,
-    UnitOfLength,
-    UnitOfMass,
-    UnitOfTemperature,
+from collections import Counter  # Core PR 26
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass
+from datetime import (
+    datetime,
+    timedelta,  # Core PR 19
+)
+from typing import (
+    Any,  # Core PR 4
+    override,
+)
+
+from homeassistant.components.sensor import (
+    SensorDeviceClass,
+    SensorEntity,
+    SensorEntityDescription,
+    SensorStateClass,  # Core PR 7
+)
+from homeassistant.const import (  # Core PR 4
+    UnitOfLength,  # Core PR 29
+    UnitOfMass,  # Core PR 29
+    UnitOfTemperature,  # Core PR 29
     UnitOfTime,
-    UnitOfVolume,
+    UnitOfVolume,  # Core PR 7
 )
-from homeassistant.core import HomeAssistant
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
-from homeassistant.util import dt as dt_util
-from homeassistant.util.unit_conversion import DistanceConverter, MassConverter, VolumeConverter
-
-from .const import (
-    ATTR_AMOUNT,
-    ATTR_BABY_NAME,
-    ATTR_DURATION,
-    ATTR_TEMPERATURE_C,
-    ATTR_TEMPERATURE_F,
-    ATTR_TIME,
-    ATTR_TYPE,
-    DOMAIN,
-    FEEDING_THRESHOLDS,
-    REASON_NOT_TRACKED,
-    SENSOR_TYPE_BEDTIME_ANALYSIS,
-    SENSOR_TYPE_BOTTLE_VOLUME,
-    SENSOR_TYPE_DAILY_SUMMARY,
-    SENSOR_TYPE_DIAPER_COUNT,
-    SENSOR_TYPE_FEEDING_COUNT,
-    SENSOR_TYPE_FEEDING_TIMER,
-    SENSOR_TYPE_HEAD,
-    SENSOR_TYPE_LAST_ACTIVITY,
-    SENSOR_TYPE_LAST_BATH,
-    SENSOR_TYPE_LAST_DIAPER,
-    SENSOR_TYPE_LAST_DIAPER_TIME,
-    SENSOR_TYPE_LAST_DIRTY_DIAPER_TIME,
-    SENSOR_TYPE_LAST_WET_DIAPER_TIME,
-    SENSOR_TYPE_LAST_DOCTOR_VISIT,
-    SENSOR_TYPE_LAST_FEEDING,
-    SENSOR_TYPE_LAST_FEEDING_TIME,
-    SENSOR_TYPE_LAST_MEDICINE,
-    SENSOR_TYPE_LAST_MILESTONE,
-    SENSOR_TYPE_LAST_NURSING,
-    SENSOR_TYPE_LAST_PUMP,
-    SENSOR_TYPE_LAST_SLEEP,
-    SENSOR_TYPE_LAST_SLEEP_TIME,
-    SENSOR_TYPE_LAST_TEMPERATURE,
-    SENSOR_TYPE_LAST_VACCINE,
-    SENSOR_TYPE_LENGTH,
-    SENSOR_TYPE_NURSING_MINUTES,
-    SENSOR_TYPE_POOPY_COUNT,
-    SENSOR_TYPE_PUMP_SUMMARY,
-    SENSOR_TYPE_TIME_SINCE_LAST_FEEDING,
-    SENSOR_TYPE_WEIGHT,
-    SENSOR_TYPE_WET_COUNT,
-    SUMMARY_DAYS,
-    UNIT_DIAPERS,
-    UNIT_FEEDINGS,
-    UNIT_SYSTEM_METRIC,
+from homeassistant.core import (
+    HomeAssistant,
+    callback,  # Core PR 6
 )
-from .entity import ClockTickMixin, baby_device_info, baby_unique_id, hours_since_feeding, system_device_info
-from .tracking import is_tracked
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.helpers.event import async_track_time_interval  # Core PR 19
+from homeassistant.util import dt as dt_util  # Core PR 19
+from homeassistant.util.unit_conversion import VolumeConverter  # Core PR 7
+from homeassistant.util.unit_system import UnitSystem  # Core PR 29
+from pybabytracker import (
+    SIDE_LEFT,  # Core PR 4
+    SIDE_RIGHT,  # Core PR 4
+    UNIT_CELSIUS,  # Core PR 29
+    UNIT_CENTIMETERS,  # Core PR 29
+    UNIT_FAHRENHEIT,  # Core PR 29
+    UNIT_INCHES,  # Core PR 29
+    UNIT_KILOGRAMS,  # Core PR 29
+    UNIT_POUNDS,  # Core PR 29
+    DayTotals,  # Core PR 7
+    Diaper,  # Core PR 4
+    Formula,  # Core PR 4
+    Measurement,  # Core PR 29
+    Medication,  # Core PR 26
+    Nursing,  # Core PR 4
+    OtherActivity,  # Core PR 28
+    Pump,  # Core PR 5
+    Pumped,  # Core PR 4
+    Record,
+    Sleep,  # Core PR 4
+    numeric_code,  # Core PR 4
+)
+from pybabytracker.timers import LEFT, RIGHT  # Core PR 19
 
-_LOGGER = logging.getLogger(__name__)
+from .coordinator import (
+    BabyData,
+    BabyTrackerConfigEntry,
+    BabyTrackerCoordinator,
+    head_reading,  # Core PR 29
+    length_reading,  # Core PR 29
+    temperature_reading,  # Core PR 29
+    weight_reading,  # Core PR 29
+)
+from .entity import (
+    BabyTrackerAccountEntity,  # Core PR 5
+    BabyTrackerBabyEntity,
+)
+from .helpers import volume_parts  # Core PR 4
 
 PARALLEL_UPDATES = 0
 
-# How long since the last feeding, in minutes, for each status label
-FEEDING_STATUSES = (
-    (30, "Recently fed"),
-    (120, "Fed recently"),
-    (180, "Due for feeding soon"),
-    (210, "Feeding due very soon"),
-    (240, "Feeding overdue"),
+DIAPER_TYPES = {0: "wet", 1: "dirty", 2: "mixed"}  # Core PR 4
+FEED_KINDS = ((Nursing, "nursing"), (Formula, "formula"), (Pumped, "pumped"))  # Core PR 4
+SIDES = {SIDE_LEFT: "left", SIDE_RIGHT: "right"}  # Core PR 4
+
+
+# Core PR 4
+def _note(record: Record | None) -> str | None:
+    note: object = record.note if record is not None else None
+    # The library doesn't check payload types at runtime, so the annotation can't be trusted.
+    return note if isinstance(note, str) and note else None
+
+
+# Core PR 4
+def _label(labels: dict[int, str], code: object) -> str | None:
+    """Return the label for a record's numeric code, or None when it has no known code."""
+    # iOS sends a code as an int and Android as a digit string. The payload is unvalidated at
+    # runtime, so anything else can arrive too, and numeric_code reads that as no code.
+    number = numeric_code(code)
+    return labels.get(number) if number is not None else None
+
+
+# Core PR 4
+def _diaper_attributes(record: Record | None) -> dict[str, Any]:
+    status = record.status if isinstance(record, Diaper) else None
+    return {"type": _label(DIAPER_TYPES, status), "note": _note(record)}
+
+
+# Core PR 4
+def _feed_attributes(record: Record | None) -> dict[str, Any]:
+    # A NursingSession is a Nursing, so it reads as "nursing" here.
+    kind = next((name for feed, name in FEED_KINDS if isinstance(record, feed)), None)
+    left = right = both = finish_side = None
+    if isinstance(record, Nursing):
+        left, right, both = record.left_duration, record.right_duration, record.both_duration
+        finish_side = record.finish_side
+    amount, unit = volume_parts(record.volume if isinstance(record, Formula | Pumped) else None)
+    return {
+        "kind": kind,
+        "left_duration_minutes": left,
+        "right_duration_minutes": right,
+        "both_duration_minutes": both,
+        "finish_side": _label(SIDES, finish_side),
+        "amount": amount,
+        "unit": unit,
+        "note": _note(record),
+    }
+
+
+# Core PR 5
+def _pump_attributes(record: Record | None) -> dict[str, Any]:
+    pump = record if isinstance(record, Pump) else None
+    amount, unit = volume_parts(pump.volume if pump else None)
+    if amount == 0:
+        # A timed pump saved with no volume carries an amount of 0: that is no volume, not 0 fl. oz.
+        amount = unit = None
+    return {
+        "amount": amount,
+        "unit": unit,
+        "left_amount": volume_parts(pump.left_volume if pump else None)[0],
+        "right_amount": volume_parts(pump.right_volume if pump else None)[0],
+        "left_duration_minutes": pump.left_duration if pump else None,
+        "right_duration_minutes": pump.right_duration if pump else None,
+        "sides": pump.sides if pump else None,
+        "note": _note(pump),
+    }
+
+
+# Core PR 4
+def _sleep_attributes(record: Record | None) -> dict[str, Any]:
+    duration = record.duration if isinstance(record, Sleep) else None
+    return {"duration_minutes": duration, "note": _note(record)}
+
+
+@dataclass(frozen=True, kw_only=True)
+class BabyTrackerSensorDescription(SensorEntityDescription):
+    """A sensor for one kind of record."""
+
+    record_fn: Callable[[BabyData], Record | None]
+    attributes_fn: Callable[[Record | None], dict[str, Any]]  # Core PR 4
+
+
+SENSORS: tuple[BabyTrackerSensorDescription, ...] = (
+    BabyTrackerSensorDescription(
+        key="last_diaper",
+        translation_key="last_diaper",
+        device_class=SensorDeviceClass.TIMESTAMP,
+        record_fn=lambda baby: baby.diaper,
+        attributes_fn=_diaper_attributes,  # Core PR 4
+    ),
+    BabyTrackerSensorDescription(
+        key="last_feed",
+        translation_key="last_feed",
+        device_class=SensorDeviceClass.TIMESTAMP,
+        record_fn=lambda baby: baby.feed,
+        attributes_fn=_feed_attributes,  # Core PR 4
+    ),
+    BabyTrackerSensorDescription(
+        key="last_sleep",
+        translation_key="last_sleep",
+        device_class=SensorDeviceClass.TIMESTAMP,
+        record_fn=lambda baby: baby.sleep,
+        attributes_fn=_sleep_attributes,  # Core PR 4
+    ),
 )
-FEEDING_STATUS_MAX = "Feeding critically overdue"
-NEEDS_FEEDING_MINUTES = 180
-
-# Millilitres and fluid ounces, converted by Home Assistant's own factors
-_MASS = MassConverter.convert
-_DISTANCE = DistanceConverter.convert
-_VOLUME = VolumeConverter.convert
 
 
-def parse_time(value) -> datetime | None:
+# Core PR 5
+LAST_PUMP = SensorEntityDescription(
+    key="last_pump",
+    translation_key="last_pump",
+    device_class=SensorDeviceClass.TIMESTAMP,
+)
+
+
+class BabyTrackerSensor(BabyTrackerBabyEntity, SensorEntity):
+    """When a baby's last diaper, feed, or sleep happened."""
+
+    entity_description: BabyTrackerSensorDescription
+
+    @property
+    def _record(self) -> Record | None:
+        baby = self._baby
+        return self.entity_description.record_fn(baby) if baby is not None else None
+
+    @property
+    @override
+    def native_value(self) -> datetime | None:
+        """Return the time of the baby's newest matching record."""
+        record = self._record
+        return record.time if record is not None else None
+
+    # Core PR 4
+    @property
+    @override
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Return the attributes of the baby's newest matching record, each None when unset."""
+        return self.entity_description.attributes_fn(self._record)
+
+
+# Core PR 5
+class BabyTrackerLastPumpSensor(BabyTrackerAccountEntity, SensorEntity):
+    """When the account's last pump happened, with its details.
+
+    A pump belongs to the account, not a baby, so this sits on an account-level device (one per
+    config entry) and shows the newest pump whoever logged it.
     """
-    An aware datetime from a time the client returns: "2026-03-01 09:30:00 +0000",
-    or an ISO string. A time with no zone is taken to be UTC, as the client's are.
+
+    @property
+    @override
+    def native_value(self) -> datetime | None:
+        """Return the time of the last pump."""
+        pump = self.coordinator.data.last_pump
+        return pump.time if pump is not None else None
+
+    @property
+    @override
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Return the attributes of the last pump, each None when unset."""
+        return _pump_attributes(self.coordinator.data.last_pump)
+
+
+# Core PR 7
+LAST_BREAST = SensorEntityDescription(
+    key="last_breast",
+    translation_key="last_breast",
+    device_class=SensorDeviceClass.ENUM,
+    options=[*SIDES.values(), "none"],
+)
+
+
+# Core PR 7
+class BabyTrackerLastBreastSensor(BabyTrackerAccountEntity, SensorEntity):
+    """The side the newest nursing (any baby) or pump started on.
+
+    It is the side the session began on, as the app stores and shows it, not the side it ended on
+    and not the side to use next: a session that started left and ended right reads ``left``.
+
+    It's the account's, not a baby's: one parent nurses every baby and pumps. ``none`` is a
+    session with no side; unknown is no session at all.
     """
-    if not value:
-        return None
-    if isinstance(value, datetime):
-        moment = value
-    else:
-        try:
-            moment = datetime.strptime(value, "%Y-%m-%d %H:%M:%S %z")
-        except (TypeError, ValueError):
-            moment = dt_util.parse_datetime(str(value))
-    if moment is None:
-        return None
-    return moment if moment.tzinfo is not None else moment.replace(tzinfo=UTC)
+
+    @property
+    @override
+    def native_value(self) -> str | None:
+        """Return the side it started on (left or right) or none, or None before any session."""
+        last = self.coordinator.data.last_breast
+        if last is None:
+            return None
+        return _label(SIDES, last.side) or "none"
+
+    @property
+    @override
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Return whether it was a nursing or a pump, and when."""
+        last = self.coordinator.data.last_breast
+        return {
+            "kind": last.kind if last is not None else None,
+            "time": last.time.isoformat() if last is not None else None,
+        }
 
 
-def _round(value, digits):
-    return round(value, digits) if value is not None else None
+# Core PR 21
+PUMP_TIMER = SensorEntityDescription(
+    key="pump_timer",
+    translation_key="pump_timer",
+    device_class=SensorDeviceClass.TIMESTAMP,
+)
 
 
-def _to_ml(amount, unit):
-    """A pump amount in millilitres, whichever unit it was recorded in."""
-    if amount is None:
-        return None
-    if (unit or "ml").lower() == "oz":
-        amount = _VOLUME(amount, UnitOfVolume.FLUID_OUNCES, UnitOfVolume.MILLILITERS)
-    return round(amount, 1)
+# Core PR 21
+class BabyTrackerPumpTimerSensor(BabyTrackerAccountEntity, SensorEntity):
+    """When Home Assistant's pump timer started, or unknown when none runs.
+
+    Like the nursing timer sensor: the app doesn't sync a running pump, so this follows Home
+    Assistant's own timer only.
+    """
+
+    @property
+    @override
+    def native_value(self) -> datetime | None:
+        """Return the timer's start."""
+        timer = self.coordinator.data.pump
+        return timer.started if timer is not None else None
 
 
-def _note(record) -> dict:
-    return {"note": record["note"]} if record.get("note") else {}
+# Core PR 7
+@dataclass(frozen=True, kw_only=True)
+class BabyTrackerTodaySensorDescription(SensorEntityDescription):
+    """A sensor that totals a baby's local calendar day."""
+
+    value_fn: Callable[[DayTotals], float | int]
+    attributes_fn: Callable[[DayTotals], dict[str, Any]] | None = None
 
 
-def _window() -> dict:
-    return {"window_days": SUMMARY_DAYS}
+# Core PR 7
+TODAY_SENSORS: tuple[BabyTrackerTodaySensorDescription, ...] = (
+    BabyTrackerTodaySensorDescription(
+        key="diapers_today",
+        translation_key="diapers_today",
+        state_class=SensorStateClass.TOTAL,
+        value_fn=lambda totals: totals.diapers,
+        attributes_fn=lambda totals: {
+            "wet": totals.wet,
+            "dirty": totals.dirty,
+            "mixed": totals.mixed,
+        },
+    ),
+    BabyTrackerTodaySensorDescription(
+        key="feeds_today",
+        translation_key="feeds_today",
+        state_class=SensorStateClass.TOTAL,
+        value_fn=lambda totals: totals.feeds,
+    ),
+    BabyTrackerTodaySensorDescription(
+        key="bottle_volume_today",
+        translation_key="bottle_volume_today",
+        device_class=SensorDeviceClass.VOLUME,
+        state_class=SensorStateClass.TOTAL,
+        # The value is in milliliters; the entity converts it to the unit system's unit.
+        value_fn=lambda totals: totals.bottle_milliliters,
+    ),
+    BabyTrackerTodaySensorDescription(
+        key="nursing_minutes_today",
+        translation_key="nursing_minutes_today",
+        device_class=SensorDeviceClass.DURATION,
+        native_unit_of_measurement=UnitOfTime.MINUTES,
+        state_class=SensorStateClass.TOTAL,
+        suggested_display_precision=0,
+        # An Android timer's NursingSession counts like any nursing.
+        value_fn=lambda totals: totals.nursing_minutes,
+        attributes_fn=lambda totals: {"nursings": totals.nursings},
+    ),
+)
 
 
-def _get_baby_age_days(baby_info):
-    """Calculate baby's age in days from DOB."""
-    born = parse_time(getattr(baby_info, "dob", None)) if baby_info else None
-    return (datetime.now(UTC) - born).days if born else None
+# Core PR 7
+class BabyTrackerTodaySensor(BabyTrackerBabyEntity, SensorEntity):
+    """Diapers, feeds, or bottle volume since local midnight."""
+
+    entity_description: BabyTrackerTodaySensorDescription
+
+    @property
+    @override
+    def native_unit_of_measurement(self) -> str | None:
+        """Return the unit of measurement, avoiding gallons for bottle volumes."""
+        if self.entity_description.device_class is not SensorDeviceClass.VOLUME:
+            return self.entity_description.native_unit_of_measurement
+        # Home Assistant's US customary system measures volume in gallons: too big for a bottle.
+        if self.hass.config.units.volume_unit == UnitOfVolume.GALLONS:
+            return UnitOfVolume.FLUID_OUNCES
+        return UnitOfVolume.MILLILITERS
+
+    @property
+    @override
+    def last_reset(self) -> datetime | None:
+        """Return the start of the local day the totals cover.
+
+        It is the boundary the totals are counted from, so the two can't disagree. A count that
+        drops within the day (an undo, a deletion) keeps it, and it moves only at midnight.
+        """
+        baby = self._baby
+        return baby.today.start if baby is not None else None
+
+    @property
+    @override
+    def native_value(self) -> float | int | None:
+        """Return today's value for the baby."""
+        baby = self._baby
+        if baby is None:
+            return None
+        value = self.entity_description.value_fn(baby.today)
+        unit = self.native_unit_of_measurement
+        if unit is None or self.entity_description.device_class is not SensorDeviceClass.VOLUME:
+            return value
+        return round(VolumeConverter.convert(value, UnitOfVolume.MILLILITERS, unit), 2)
+
+    @property
+    @override
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        """Return the attributes for today's value."""
+        baby = self._baby
+        attributes_fn = self.entity_description.attributes_fn
+        return attributes_fn(baby.today) if baby is not None and attributes_fn else None
 
 
-def _get_age_threshold(age_days, thresholds):
-    """Return (threshold_value, bracket_label) for the given age."""
-    if age_days is None:
-        value = thresholds[0][2]
-        return value, f"0-{thresholds[0][1]}d"
-    for min_days, max_days, value in thresholds:
-        if min_days <= age_days <= max_days:
-            return value, f"{min_days}-{max_days}d"
-    last = thresholds[-1]
-    return last[2], f"{last[0]}+d"
+# Core PR 8
+def _sleep_timer(baby: BabyData) -> tuple[datetime | None, dict[str, Any] | None]:
+    sleep = baby.running_sleep
+    if sleep is None:
+        return None, None
+    return sleep.time, {"object_id": sleep.object_id}
 
 
-async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_entities):
-    """Set up Baby Tracker sensors based on a config entry."""
-    coordinator = hass.data[DOMAIN][entry.entry_id]
+# Core PR 19
+def _nursing_timer(baby: BabyData) -> tuple[datetime | None, dict[str, Any] | None]:
+    timer = baby.nursing
+    if timer is None:
+        return None, None
+    return timer.started, {
+        "side": timer.side,
+        "side_started": timer.side_started.isoformat(),
+        "left_seconds": round(timer.left_seconds),
+        "right_seconds": round(timer.right_seconds),
+    }
 
-    sensors = [sensor_class(coordinator) for sensor_class in HOUSEHOLD_SENSORS]
-    for baby in coordinator.data.get("babies") or []:
-        sensors.extend(sensor_class(coordinator, baby.name) for sensor_class in PER_BABY_SENSORS)
-        sensors.extend(
-            BabyTrackerGrowthPercentileSensor(coordinator, baby.name, kind)
-            for kind in ("weight", "length", "head")
+
+# Core PR 8
+@dataclass(frozen=True, kw_only=True)
+class BabyTrackerTimerSensorDescription(SensorEntityDescription):
+    """A running timer: its start, or unknown when none runs."""
+
+    timer_fn: Callable[[BabyData], tuple[datetime | None, dict[str, Any] | None]]
+
+
+# Core PR 8
+# The newest sleep while it runs, from any device.
+SLEEP_TIMER = BabyTrackerTimerSensorDescription(
+    key="sleep_timer",
+    translation_key="sleep_timer",
+    device_class=SensorDeviceClass.TIMESTAMP,
+    timer_fn=_sleep_timer,
+)
+# Core PR 19
+# Home Assistant's own nursing timer (a phone's doesn't sync until it stops). The attributes are
+# what a live activity needs: the side now, when it started, and the seconds finished on each side
+# before it (the current side's time is now minus side_started).
+NURSING_TIMER = BabyTrackerTimerSensorDescription(
+    key="nursing_timer",
+    translation_key="nursing_timer",
+    device_class=SensorDeviceClass.TIMESTAMP,
+    timer_fn=_nursing_timer,
+)
+
+
+# Core PR 8
+class BabyTrackerTimerSensor(BabyTrackerBabyEntity, SensorEntity):
+    """When a baby's running sleep or nursing timer started, or unknown when none runs."""
+
+    entity_description: BabyTrackerTimerSensorDescription
+
+    @property
+    @override
+    def native_value(self) -> datetime | None:
+        """Return the timer's time for the baby."""
+        baby = self._baby
+        return self.entity_description.timer_fn(baby)[0] if baby is not None else None
+
+    @property
+    @override
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        """Return the timer's attributes for the baby."""
+        baby = self._baby
+        return self.entity_description.timer_fn(baby)[1] if baby is not None else None
+
+
+# Core PR 19
+# How often a running session's time is written, so a dashboard counts up without any sync.
+NURSING_TIME_INTERVAL = timedelta(seconds=30)
+
+
+# Core PR 19
+@dataclass(frozen=True, kw_only=True)
+class BabyTrackerNursingTimeSensorDescription(SensorEntityDescription):
+    """The time on one side of Home Assistant's nursing session."""
+
+    side: str
+
+
+# Core PR 19
+NURSING_TIME_SENSORS: tuple[BabyTrackerNursingTimeSensorDescription, ...] = tuple(
+    BabyTrackerNursingTimeSensorDescription(
+        key=f"nursing_{side}_time",
+        translation_key=f"nursing_{side}_time",
+        device_class=SensorDeviceClass.DURATION,
+        native_unit_of_measurement=UnitOfTime.MINUTES,
+        suggested_display_precision=1,
+        side=side,
+    )
+    for side in (LEFT, RIGHT)
+)
+
+
+# Core PR 19
+class BabyTrackerNursingTimeSensor(BabyTrackerBabyEntity, SensorEntity):
+    """Minutes on one side this nursing session, the running side's time so far included.
+
+    Unknown while no session runs, as the timer sensors are. The value is worked out from the
+    clock, so a timer of its own refreshes it while a session runs (a sync isn't needed).
+    """
+
+    entity_description: BabyTrackerNursingTimeSensorDescription
+
+    @override
+    async def async_added_to_hass(self) -> None:
+        """Count up while a session runs."""
+        await super().async_added_to_hass()
+        self.async_on_remove(
+            async_track_time_interval(self.hass, self._async_tick, NURSING_TIME_INTERVAL)
         )
 
-    async_add_entities(sensors)
+    @callback
+    def _async_tick(self, _now: datetime) -> None:
+        if self.native_value is not None:
+            self.async_write_ha_state()
+
+    @property
+    @override
+    def native_value(self) -> float | None:
+        """Return the minutes on this side, or None when no session runs."""
+        baby = self._baby
+        if baby is None or baby.nursing is None:
+            return None
+        left, right = baby.nursing.totals(dt_util.utcnow())
+        seconds = left if self.entity_description.side == LEFT else right
+        return round(seconds / 60, 1)
 
 
-class BabyTrackerSensor(CoordinatorEntity, SensorEntity):
+# Core PR 26
+def _text(value: object) -> str | None:
+    """Return ``value`` when it's text with something in it."""
+    return value if isinstance(value, str) and value.strip() else None
+
+
+# Core PR 26
+def _selection_field(selection: object, key: str) -> object:
+    """Return one field of an embedded pick-list entry, or None when it isn't a mapping."""
+    return selection.get(key) if isinstance(selection, dict) else None
+
+
+# Core PR 26
+def _medicine_record(baby: BabyData | None) -> Medication | None:
+    record = baby.medicine if baby is not None else None
+    return record if isinstance(record, Medication) else None
+
+
+# Core PR 26
+LAST_MEDICINE = SensorEntityDescription(key="last_medicine", translation_key="last_medicine")
+
+
+# Core PR 26
+class BabyTrackerLastMedicineSensor(BabyTrackerBabyEntity, SensorEntity):
+    """The name of the newest medicine the baby was given, with the dose and when it was."""
+
+    @property
+    @override
+    def native_value(self) -> str | None:
+        """Return the newest dose's medicine, or None before the first."""
+        record = _medicine_record(self._baby)
+        return _text(record.medicine_name) if record is not None else None
+
+    @property
+    @override
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Return when the newest dose was, its amount and unit, the medicine's ID, and its note."""
+        record = _medicine_record(self._baby)
+        time = record.time if record is not None else None
+        selection = record.medication_selection if record is not None else None
+        amount: object = record.amount if record is not None else None
+        return {
+            "time": time.isoformat() if time else None,
+            "amount": amount
+            if isinstance(amount, int | float) and not isinstance(amount, bool)
+            else None,
+            "unit": _text(_selection_field(selection, "unit")),
+            "medicine_id": _text(_selection_field(selection, "objectID")),
+            "note": _note(record),
+        }
+
+
+# Core PR 26
+# The longest interval that counts: a year, in minutes. A larger one is a typo, not a medicine.
+MAX_INTERVAL_MINUTES = 525_600
+
+
+# Core PR 26
+def next_dose(dose: Medication) -> datetime | None:
+    """Return when the dose's medicine can be given again: its time plus the medicine's interval.
+
+    The interval is in minutes (as iOS syncs it, seen). A medicine without one, or with one that
+    isn't a number above zero and at most a year, has no next dose.
     """
-    Base class for a baby's sensors. A subclass names the part of the baby's
-    data it reads (_data_key) and turns that record into a value
-    (_value) and attributes (_attributes).
+    interval = _selection_field(dose.medication_selection, "interval")
+    if dose.time is None or isinstance(interval, bool) or not isinstance(interval, int | float):
+        return None
+    if not 0 < interval <= MAX_INTERVAL_MINUTES:
+        return None
+    return dose.time + timedelta(minutes=interval)
+
+
+# Core PR 26
+NEXT_MEDICINE_DOSE = SensorEntityDescription(
+    key="next_medicine_dose",
+    translation_key="next_medicine_dose",
+    device_class=SensorDeviceClass.TIMESTAMP,
+)
+
+
+# Core PR 26
+class BabyTrackerNextMedicineDoseSensor(BabyTrackerBabyEntity, SensorEntity):
+    """When the medicine of the newest dose can be given again.
+
+    When medicines alternate, the newest dose's medicine changes with each dose, so the
+    ``medicines`` attribute holds every medicine's own next time, by name (by name and ID when two
+    share a name). A time in the past means the medicine can be given now. The time comes from the
+    synced doses, so it can be a poll (a few minutes) behind a dose given on a phone.
     """
 
-    _attr_has_entity_name = True
-    _sensor_type = None  # the unique ID suffix, and the translation key
-    _data_key = None  # key in the baby's data dict, e.g. "last_feeding"
-    _imperial_unit = None  # suggested display unit when the entry is set to imperial
-    _group = None  # the activity group a derived sensor answers about; unknown while it is not tracked
+    @property
+    @override
+    def native_value(self) -> datetime | None:
+        """Return when the newest dose's medicine can be given again, or None."""
+        record = _medicine_record(self._baby)
+        return next_dose(record) if record is not None else None
 
-    def __init__(self, coordinator, baby_name, sensor_type=None):
-        """Initialize the sensor."""
-        super().__init__(coordinator)
-        self._baby_name = baby_name
-        self._sensor_type = sensor_type or self._sensor_type
-        self._attr_translation_key = self._sensor_type
-        # Make unique_id baby-specific to support multiple babies
-        self._attr_unique_id = baby_unique_id(coordinator, baby_name, self._sensor_type)
-        self._attr_device_info = baby_device_info(coordinator, baby_name)
-        if self._imperial_unit:
-            # The entry's unit setting decides what is shown, not Home Assistant's own unit system
-            self._attr_suggested_unit_of_measurement = (
-                self._attr_native_unit_of_measurement
-                if coordinator.unit_system == UNIT_SYSTEM_METRIC else self._imperial_unit
+    @property
+    @override
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Return the newest dose's medicine, and when each medicine can be given again."""
+        baby = self._baby
+        record = _medicine_record(baby)
+        doses = (baby.medicine_doses if baby is not None else None) or {}
+        names = {key: _text(dose.medicine_name) or key for key, dose in doses.items()}
+        # The library tells medicines apart by name without case or edge spaces.
+        counts = Counter(name.strip().casefold() for name in names.values())
+        medicines: dict[str, str | None] = {}
+        for key, dose in doses.items():
+            label = (
+                names[key]
+                if counts[names[key].strip().casefold()] == 1
+                else f"{names[key]} ({key})"
             )
+            due = next_dose(dose)
+            medicines[label] = due.isoformat() if due else None
+        return {
+            "medicine": _text(record.medicine_name) if record is not None else None,
+            "medicines": medicines,
+        }
 
-    def _get_baby_data(self):
-        """This baby's data from the coordinator."""
-        if not self.coordinator.data:
-            return None
-        # No fallback to the top-level data: that is the first baby's, and
-        # showing it under another baby's name would be wrong
-        return self.coordinator.data.get("baby_data", {}).get(self._baby_name)
 
-    def _get_baby_info(self):
-        """The Baby object for this sensor's baby."""
-        for baby in (self.coordinator.data or {}).get("babies") or []:
-            if baby.name == self._baby_name:
-                return baby
+# Core PR 4
+def _minutes(value: object) -> int | None:
+    """Return a duration in whole minutes, or None when the payload has none.
+
+    The library's day totals read minutes the same way: a digit string (Android) counts, and a
+    float, a bool, other text, or a negative number is no minutes.
+    """
+    # The payload is unvalidated at runtime, so a string or list can arrive where an int is typed.
+    minutes = numeric_code(value)
+    return minutes if minutes is not None and minutes >= 0 else None
+
+
+# Core PR 4
+def _last_nursing(baby: BabyData) -> Nursing | None:
+    return baby.last_nursing if isinstance(baby.last_nursing, Nursing) else None
+
+
+# Core PR 4
+def _nursing_time(baby: BabyData) -> datetime | None:
+    nursing = _last_nursing(baby)
+    return nursing.time if nursing is not None else None
+
+
+# Core PR 4
+def _sleep_minutes(baby: BabyData) -> int | None:
+    sleep = baby.sleep
+    # A running sleep's duration of 0 isn't a length yet; the sleep timer sensor covers it.
+    if not isinstance(sleep, Sleep) or sleep.is_running:
         return None
-
-    def _record(self):
-        """The record this sensor reads, or None when there isn't one."""
-        return (self._get_baby_data() or {}).get(self._data_key) or None
-
-    @property
-    def available(self) -> bool:
-        """Return if entity is available."""
-        return super().available and self.coordinator.data is not None
-
-    def _value(self, record):
-        raise NotImplementedError
-
-    def _attributes(self, record) -> dict:
-        return {}
-
-    def _quiet(self):
-        """True when this sensor's activity is not being logged for the baby (see tracking.py)."""
-        return self._group is not None and not is_tracked(self._get_baby_data(), self._group)
-
-    @property
-    def native_value(self):
-        if self._quiet():
-            return None
-        record = self._record()
-        return self._value(record) if record else None
-
-    @property
-    def extra_state_attributes(self):
-        if self._quiet():
-            return {"reason": REASON_NOT_TRACKED}
-        record = self._record()
-        return self._attributes(record) if record else {}
-
-
-class BabyTrackerTimestampSensor(BabyTrackerSensor):
-    """A sensor whose state is when something happened, for history and automations."""
-
-    _attr_device_class = SensorDeviceClass.TIMESTAMP
-
-    def _value(self, record):
-        return parse_time(record.get("time"))
-
-
-class BabyTrackerInfoSensor(BabyTrackerSensor):
-    """Sensor that displays baby information including age."""
-
-    _sensor_type = "baby_info"
-    _attr_entity_category = EntityCategory.DIAGNOSTIC
-
-    def _record(self):
-        return self._get_baby_info()
-
-    def _value(self, baby):
-        born = parse_time(baby.dob)
-        if born is None:
-            return "Unknown"
-        age_days = (datetime.now(UTC) - born).days
-        if age_days < 30:
-            return f"{age_days} days"
-        if age_days < 365:
-            return f"{age_days // 30} months"
-        years, remaining_months = age_days // 365, (age_days % 365) // 30
-        return f"{years}y {remaining_months}m" if remaining_months else f"{years} years"
-
-    def _attributes(self, baby):
-        attrs = {
-            "name": baby.name,
-            "date_of_birth": baby.dob,
-            "due_date": baby.due_day,
-            "gender": "Male" if baby.gender else "Female",
-            "baby_id": baby.object_id,
-        }
-        data = self._get_baby_data() or {}
-        attrs["tracking"] = data.get("tracking") or {}
-        attrs["tracking_mode"] = data.get("tracking_mode", "auto")
-        age_days = _get_baby_age_days(baby)
-        if age_days is not None:
-            attrs["age_days"] = age_days
-            attrs["age_weeks"] = age_days // 7
-            attrs["age_months"] = age_days // 30
-        return attrs
-
-
-class BabyTrackerTimeSinceLastFeedingSensor(ClockTickMixin, BabyTrackerSensor):
-    """Minutes since the last feeding."""
-
-    _sensor_type = SENSOR_TYPE_TIME_SINCE_LAST_FEEDING
-    _group = "feeds"
-    _data_key = "time_since_last_feeding"
-    _attr_device_class = SensorDeviceClass.DURATION
-    _attr_state_class = SensorStateClass.MEASUREMENT
-    _attr_native_unit_of_measurement = UnitOfTime.MINUTES
-
-    def _minutes(self, record):
-        hours = hours_since_feeding(self.coordinator, record)
-        # Rounded first so float error (214.99999999999997) doesn't lose a minute
-        return None if hours is None else int(round(hours * 60, 6))
-
-    def _value(self, record):
-        return self._minutes(record)
-
-    def _attributes(self, record):
-        total_minutes = self._minutes(record)
-        if total_minutes is None:
-            return {}
-        status = next((label for limit, label in FEEDING_STATUSES if total_minutes < limit), FEEDING_STATUS_MAX)
-
-        hours, minutes = divmod(total_minutes, 60)
-        if hours == 0:
-            friendly_time = "1 minute ago" if minutes == 1 else f"{minutes} minutes ago"
-        elif hours == 1:
-            friendly_time = f"1 hour and {minutes} minutes ago"
-        else:
-            friendly_time = f"{hours} hours and {minutes} minutes ago"
-
-        return {
-            "last_feeding_time": record.get("last_feeding_time"),
-            "time_difference": record.get("time_difference"),
-            "total_minutes": total_minutes,
-            "friendly_time": friendly_time,
-            "feeding_status": status,
-            "needs_feeding": total_minutes >= NEEDS_FEEDING_MINUTES,  # Boolean flag for easier automation
-            ATTR_BABY_NAME: self._baby_name,
-        }
-
-
-class BabyTrackerLastFeedingSensor(BabyTrackerSensor):
-    """Sensor that displays the type of the last feeding."""
-
-    _sensor_type = SENSOR_TYPE_LAST_FEEDING
-    _data_key = "last_feeding"
-    _TYPES = ("nursing", "formula", "pumped", "supplement")
-    _attr_device_class = SensorDeviceClass.ENUM
-    _attr_options = list(_TYPES)
-
-    def _value(self, record):
-        feeding_type = str(record.get("type") or "").lower()
-        return feeding_type if feeding_type in self._TYPES else None
-
-    def _attributes(self, record):
-        attrs = {
-            ATTR_TIME: record.get("time"),
-            ATTR_TYPE: record.get("type"),
-        }
-        if record.get("type") == "Nursing":
-            attrs[ATTR_DURATION] = record.get("total_duration")
-            attrs["left_duration"] = record.get("left_duration")
-            attrs["right_duration"] = record.get("right_duration")
-            attrs["both_duration"] = record.get("both_duration")
-        elif record.get("type") in ("Pumped", "Formula"):
-            attrs[ATTR_AMOUNT] = record.get("amount")
-            attrs["amount_oz"] = record.get("amount_oz")
-            attrs["amount_ml"] = record.get("amount_ml")
-        return attrs | _note(record)
-
-
-class BabyTrackerLastFeedingTimeSensor(BabyTrackerTimestampSensor):
-    """When the last feeding was."""
-
-    _sensor_type = SENSOR_TYPE_LAST_FEEDING_TIME
-    _data_key = "last_feeding"
-
-
-class BabyTrackerLastDiaperSensor(BabyTrackerSensor):
-    """Sensor that displays the status of the last diaper change."""
-
-    _sensor_type = SENSOR_TYPE_LAST_DIAPER
-    _data_key = "last_diaper"
-    _STATUSES = ("wet", "poopy", "mixed", "dry")
-    _attr_device_class = SensorDeviceClass.ENUM
-    _attr_options = list(_STATUSES)
-
-    def _value(self, record):
-        status = str(record.get("status") or "").lower()
-        return status if status in self._STATUSES else None
-
-    def _attributes(self, record):
-        attrs = {
-            ATTR_TIME: record.get("time"),
-            "status": record.get("status"),
-            "status_code": record.get("status_code"),
-            "pee_color": record.get("pee_color"),
-            "poo_color": record.get("poo_color"),
-            "amount": record.get("amount"),
-            "texture": record.get("texture"),
-            "count": record.get("count"),
-        }
-        # Also include summary stats from the diaper summary if available
-        diaper_summary = (self._get_baby_data() or {}).get("diaper_summary")
-        if diaper_summary:
-            attrs["total_diapers_today"] = diaper_summary.get("total_diapers", 0)
-            attrs["poopy_streak"] = diaper_summary.get("poopy_streak", 0)
-        return attrs | _note(record)
-
-
-class BabyTrackerLastDiaperTimeSensor(BabyTrackerTimestampSensor):
-    """When the last diaper change was."""
-
-    _sensor_type = SENSOR_TYPE_LAST_DIAPER_TIME
-    _data_key = "last_diaper"
-
-
-class BabyTrackerLastWetDiaperTimeSensor(BabyTrackerTimestampSensor):
-    """When the last wet diaper was (a mixed one counts)."""
-
-    _sensor_type = SENSOR_TYPE_LAST_WET_DIAPER_TIME
-    _data_key = "last_wet_diaper"
-
-
-class BabyTrackerLastDirtyDiaperTimeSensor(BabyTrackerTimestampSensor):
-    """When the last dirty diaper was (a mixed one counts)."""
-
-    _sensor_type = SENSOR_TYPE_LAST_DIRTY_DIAPER_TIME
-    _data_key = "last_dirty_diaper"
-
-
-class BabyTrackerLastSleepSensor(BabyTrackerSensor):
-    """Minutes slept in the last sleep, or so far if the baby is asleep now."""
-
-    _sensor_type = SENSOR_TYPE_LAST_SLEEP
-    _data_key = "last_sleep"
-    _attr_device_class = SensorDeviceClass.DURATION
-    _attr_state_class = SensorStateClass.MEASUREMENT
-    _attr_native_unit_of_measurement = UnitOfTime.MINUTES
-
-    def _value(self, record):
-        if record.get("is_sleeping"):
-            return record.get("current_duration", 0)
-        return record.get("duration", 0)
-
-    def _attributes(self, record):
-        is_sleeping = record.get("is_sleeping", False)
-        duration = record.get("duration", 0)
-        current_duration = record.get("current_duration", 0)
-
-        attrs = {
-            ATTR_TIME: record.get("time"),
-            "start_time": record.get("time"),
-            "sleeping": is_sleeping,
-            "is_sleeping": is_sleeping,  # kept for automations written before "sleeping"
-            "status": record.get("status", "unknown"),
-            ATTR_DURATION: duration,  # Original duration from DB
-            "current_duration": current_duration,  # Real-time if sleeping
-        }
-
-        display_duration = current_duration if is_sleeping else duration
-        if display_duration:
-            hours, minutes = divmod(int(display_duration), 60)
-            attrs["duration_hours"] = hours
-            attrs["duration_minutes"] = minutes
-            attrs["duration_formatted"] = f"{hours}h {minutes}m"
-            attrs["message"] = f"{'Sleeping for' if is_sleeping else 'Slept'} {hours}h {minutes}m"
-        return attrs | _note(record)
-
-
-class BabyTrackerLastSleepTimeSensor(BabyTrackerTimestampSensor):
-    """When the last sleep started."""
-
-    _sensor_type = SENSOR_TYPE_LAST_SLEEP_TIME
-    _data_key = "last_sleep"
-
-
-class BabyTrackerLastNursingSensor(BabyTrackerSensor):
-    """Minutes of the last nursing session."""
-
-    _sensor_type = SENSOR_TYPE_LAST_NURSING
-    _data_key = "last_nursing"
-    _attr_device_class = SensorDeviceClass.DURATION
-    _attr_state_class = SensorStateClass.MEASUREMENT
-    _attr_native_unit_of_measurement = UnitOfTime.MINUTES
-
-    def _value(self, record):
-        return record.get("total_duration", 0)
-
-    def _attributes(self, record):
-        return {
-            ATTR_TIME: record.get("time"),
-            ATTR_DURATION: record.get("total_duration"),
-            "left_duration": record.get("left_duration"),
-            "right_duration": record.get("right_duration"),
-            "both_duration": record.get("both_duration"),
-            "finish_side": record.get("finish_side"),
-            "count": record.get("count"),
-        } | _note(record)
-
-
-class BabyTrackerLastBathSensor(BabyTrackerSensor):
-    """Sensor that displays info about the last bath."""
-
-    _sensor_type = SENSOR_TYPE_LAST_BATH
-    _data_key = "last_bath"
-
-    def _value(self, record):
-        return record.get("bath_type", "Bath")
-
-    def _attributes(self, record):
-        return {
-            ATTR_TIME: record.get("time"),
-            "bath_type": record.get("bath_type", "Bath"),
-        } | _note(record)
-
-
-class BabyTrackerLastTemperatureSensor(BabyTrackerSensor):
-    """The last temperature reading, in the unit chosen for this entry."""
-
-    _sensor_type = SENSOR_TYPE_LAST_TEMPERATURE
-    _data_key = "last_temperature"
-    _attr_device_class = SensorDeviceClass.TEMPERATURE
-    _attr_state_class = SensorStateClass.MEASUREMENT
-    _attr_suggested_display_precision = 1
-
-    def __init__(self, coordinator, baby_name):
-        super().__init__(coordinator, baby_name)
-        self._metric = coordinator.unit_system == UNIT_SYSTEM_METRIC
-        self._attr_native_unit_of_measurement = (
-            UnitOfTemperature.CELSIUS if self._metric else UnitOfTemperature.FAHRENHEIT
-        )
-        # Show the unit chosen for this entry, not the one Home Assistant's own unit system would convert to
-        self._attr_suggested_unit_of_measurement = self._attr_native_unit_of_measurement
-
-    def _value(self, record):
-        return record.get("celsius" if self._metric else "fahrenheit")
-
-    def _attributes(self, record):
-        return {
-            ATTR_TIME: record.get("time"),
-            ATTR_TEMPERATURE_F: record.get("fahrenheit"),
-            ATTR_TEMPERATURE_C: record.get("celsius"),
-        }
-
-
-# --- Totals over the last SUMMARY_DAYS days ---
-
-class BabyTrackerFeedingCountSensor(BabyTrackerSensor):
-    """Feedings in the last 7 days."""
-
-    _sensor_type = SENSOR_TYPE_FEEDING_COUNT
-    _data_key = "feeding_summary"
-    _attr_state_class = SensorStateClass.MEASUREMENT
-    _attr_native_unit_of_measurement = UNIT_FEEDINGS
-
-    def _value(self, record):
-        return record.get("total_feedings", 0)
-
-    def _attributes(self, record):
-        return {
-            "nursing_count": record.get("nursing_count", 0),
-            "formula_count": record.get("formula_count", 0),
-            "pumped_count": record.get("pumped_count", 0),
-            "bottle_feedings": record.get("bottle_feedings", 0),
-            "avg_feedings_per_day": record.get("avg_feedings_per_day", 0),
-        } | _window()
-
-
-class BabyTrackerNursingMinutesSensor(BabyTrackerSensor):
-    """Minutes nursed in the last 7 days."""
-
-    _sensor_type = SENSOR_TYPE_NURSING_MINUTES
-    _data_key = "feeding_summary"
-    _attr_device_class = SensorDeviceClass.DURATION
-    _attr_state_class = SensorStateClass.MEASUREMENT
-    _attr_native_unit_of_measurement = UnitOfTime.MINUTES
-
-    def _value(self, record):
-        return record.get("nursing_total_minutes", 0)
-
-    def _attributes(self, record):
-        return {
-            "left_minutes": record.get("nursing_left_minutes", 0),
-            "right_minutes": record.get("nursing_right_minutes", 0),
-            "avg_nursing_minutes_per_day": record.get("avg_nursing_minutes_per_day", 0),
-        } | _window()
-
-
-class BabyTrackerBottleVolumeSensor(BabyTrackerSensor):
-    """Bottle milk (formula and pumped) in the last 7 days."""
-
-    _sensor_type = SENSOR_TYPE_BOTTLE_VOLUME
-    _data_key = "feeding_summary"
-    _imperial_unit = UnitOfVolume.FLUID_OUNCES
-    # volume_storage, not volume: Home Assistant only allows total state classes for
-    # 'volume', and this is an amount to average and graph, not a meter reading
-    _attr_device_class = SensorDeviceClass.VOLUME_STORAGE
-    _attr_state_class = SensorStateClass.MEASUREMENT
-    _attr_native_unit_of_measurement = UnitOfVolume.MILLILITERS
-    _attr_suggested_display_precision = 1
-
-    def _value(self, record):
-        return _round(record.get("bottle_amount_ml", 0), 1)
-
-    def _attributes(self, record):
-        return {
-            "formula_amount_ml": _round(record.get("formula_amount_ml", 0), 1),
-            "pumped_amount_ml": _round(record.get("pumped_amount_ml", 0), 1),
-            "avg_bottle_ml_per_day": record.get("avg_bottle_ml_per_day", 0),
-            "bottle_amount_oz": _round(record.get("bottle_amount_oz", 0), 1),
-            "formula_amount_oz": _round(record.get("formula_amount_oz", 0), 1),
-            "pumped_amount_oz": _round(record.get("pumped_amount_oz", 0), 1),
-            "avg_bottle_oz_per_day": record.get("avg_bottle_oz_per_day", 0),
-            "bottle_feedings": record.get("bottle_feedings", 0),
-        } | _window()
-
-
-class BabyTrackerDiaperCountSensor(BabyTrackerSensor):
-    """Diapers in the last 7 days."""
-
-    _sensor_type = SENSOR_TYPE_DIAPER_COUNT
-    _data_key = "diaper_summary"
-    _attr_state_class = SensorStateClass.MEASUREMENT
-    _attr_native_unit_of_measurement = UNIT_DIAPERS
-
-    def _value(self, record):
-        return record.get("total_diapers", 0)
-
-    def _attributes(self, record):
-        return {"avg_diapers_per_day": record.get("avg_diapers_per_day", 0)} | _window()
-
-
-class BabyTrackerPoopyCountSensor(BabyTrackerSensor):
-    """Poopy diapers (including mixed) in the last 7 days."""
-
-    _sensor_type = SENSOR_TYPE_POOPY_COUNT
-    _data_key = "diaper_summary"
-    _attr_state_class = SensorStateClass.MEASUREMENT
-    _attr_native_unit_of_measurement = UNIT_DIAPERS
-
-    def _value(self, record):
-        return record.get("poopy_count", 0) + record.get("mixed_count", 0)
-
-    def _attributes(self, record):
-        return {
-            "poopy_streak": record.get("poopy_streak", 0),
-            "avg_poopy_per_day": record.get("avg_poopy_per_day", 0),
-            "last_poopy_time": record.get("last_poopy_time"),
-            "hours_since_last_poopy": record.get("hours_since_last_poopy"),
-        } | _window()
-
-
-class BabyTrackerWetCountSensor(BabyTrackerSensor):
-    """Wet diapers (including mixed) in the last 7 days."""
-
-    _sensor_type = SENSOR_TYPE_WET_COUNT
-    _data_key = "diaper_summary"
-    _attr_state_class = SensorStateClass.MEASUREMENT
-    _attr_native_unit_of_measurement = UNIT_DIAPERS
-
-    def _value(self, record):
-        return record.get("wet_count", 0) + record.get("mixed_count", 0)
-
-    def _attributes(self, record):
-        return {
-            "avg_wet_per_day": record.get("avg_wet_per_day", 0),
-            "pee_color_distribution": record.get("pee_by_color", {}),
-        } | _window()
-
-
-# --- Pumping ---
-
-class BabyTrackerLastPumpSensor(BabyTrackerSensor):
-    """Millilitres from the last pump session."""
-
-    _sensor_type = SENSOR_TYPE_LAST_PUMP
-    _data_key = "last_pump"
-    _imperial_unit = UnitOfVolume.FLUID_OUNCES
-    # volume_storage, not volume: Home Assistant only allows total state classes for
-    # 'volume', and this is an amount to average and graph, not a meter reading
-    _attr_device_class = SensorDeviceClass.VOLUME_STORAGE
-    _attr_state_class = SensorStateClass.MEASUREMENT
-    _attr_native_unit_of_measurement = UnitOfVolume.MILLILITERS
-    _attr_suggested_display_precision = 1
-
-    def _value(self, record):
-        return _to_ml(record.get("total_amount", 0), record.get("unit"))
-
-    def _attributes(self, record):
-        return {
-            ATTR_TIME: record.get("time"),
-            "left_duration": record.get("left_duration", 0),
-            "right_duration": record.get("right_duration", 0),
-            "total_duration": record.get("total_duration", 0),
-            "left_amount": record.get("left_amount", 0),
-            "right_amount": record.get("right_amount", 0),
-            "total_amount": record.get("total_amount", 0),
-            "unit": record.get("unit", "ml"),
-            "finish_side": record.get("finish_side", "Unknown"),
-        } | _note(record)
-
-
-class BabyTrackerPumpSummarySensor(BabyTrackerSensor):
-    """Millilitres pumped in the last 7 days."""
-
-    _sensor_type = SENSOR_TYPE_PUMP_SUMMARY
-    _data_key = "pump_summary"
-    _imperial_unit = UnitOfVolume.FLUID_OUNCES
-    _attr_entity_category = EntityCategory.DIAGNOSTIC
-    # volume_storage, not volume: Home Assistant only allows total state classes for
-    # 'volume', and this is an amount to average and graph, not a meter reading
-    _attr_device_class = SensorDeviceClass.VOLUME_STORAGE
-    _attr_state_class = SensorStateClass.MEASUREMENT
-    _attr_native_unit_of_measurement = UnitOfVolume.MILLILITERS
-    _attr_suggested_display_precision = 1
-
-    def _value(self, record):
-        return _to_ml(record.get("total_amount", 0), record.get("unit"))
-
-    def _attributes(self, record):
-        return {
-            "total_sessions": record.get("total_sessions", 0),
-            "total_amount": record.get("total_amount", 0),
-            "total_duration": record.get("total_duration", 0),
-            "avg_amount_per_session": record.get("avg_amount_per_session", 0),
-            "avg_duration_per_session": record.get("avg_duration_per_session", 0),
-            "sessions_per_day": record.get("sessions_per_day", 0),
-            "unit": record.get("unit", "ml"),
-        } | _window()
-
-
-# --- Other records ---
-
-class BabyTrackerLastMedicineSensor(BabyTrackerSensor):
-    """Sensor that displays info about the last medicine dose."""
-
-    _sensor_type = SENSOR_TYPE_LAST_MEDICINE
-    _data_key = "last_medicine"
-
-    def _value(self, record):
-        return record.get("medicine_name", "Unknown Medicine")
-
-    def _attributes(self, record):
-        return {
-            ATTR_TIME: record.get("time"),
-            "medicine_name": record.get("medicine_name", "Unknown"),
-            ATTR_AMOUNT: record.get("amount", 0),
-            "unit": record.get("unit", ""),
-            "med_id": record.get("med_id"),
-        } | _note(record)
-
-
-class BabyTrackerLastActivitySensor(BabyTrackerSensor):
-    """Sensor that displays the last other activity (tummy time and the like)."""
-
-    _sensor_type = SENSOR_TYPE_LAST_ACTIVITY
-    _data_key = "last_activity"
-
-    def _value(self, record):
-        return record.get("activity_name") or "Activity"
-
-    def _attributes(self, record):
-        return {
-            ATTR_TIME: record.get("time"),
-            ATTR_DURATION: record.get("duration"),
-        } | _note(record)
-
-
-class BabyTrackerLastMilestoneSensor(BabyTrackerSensor):
-    """Sensor that displays info about the last milestone."""
-
-    _sensor_type = SENSOR_TYPE_LAST_MILESTONE
-    _data_key = "last_milestone"
-
-    def _value(self, record):
-        return record.get("milestone_name", "Unknown")
-
-    def _attributes(self, record):
-        return {
-            ATTR_TIME: record.get("time"),
-            "milestone_name": record.get("milestone_name", "Unknown"),
-            "milestone_description": record.get("milestone_description", ""),
-            "milestone_selection_id": record.get("milestone_selection_id"),
-        } | _note(record)
-
-
-class BabyTrackerLastDoctorVisitSensor(BabyTrackerTimestampSensor):
-    """When the last doctor visit was."""
-
-    _sensor_type = SENSOR_TYPE_LAST_DOCTOR_VISIT
-    _data_key = "last_doctor_visit"
-
-    def _attributes(self, record):
-        return {
-            ATTR_TIME: record.get("time"),
-            "is_appointment": record.get("is_appointment", False),
-            "visit_type": record.get("visit_type", 0),
-            "symptom": record.get("symptom", ""),
-            "doctor_note": record.get("doctor_note", ""),
-        } | _note(record)
-
-
-class BabyTrackerLastVaccineSensor(BabyTrackerSensor):
-    """Sensor that displays info about the last vaccine."""
-
-    _sensor_type = SENSOR_TYPE_LAST_VACCINE
-    _data_key = "last_vaccine"
-
-    def _value(self, record):
-        return record.get("vaccine_name", "Unknown")
-
-    def _attributes(self, record):
-        return {
-            ATTR_TIME: record.get("time"),
-            "vaccine_name": record.get("vaccine_name", "Unknown"),
-            "vaccine_description": record.get("vaccine_description", ""),
-            "vacc_id": record.get("vacc_id"),
-        } | _note(record)
-
-
-# --- Growth measurements, stored in the unit they were recorded in ---
-
-class BabyTrackerWeightSensor(BabyTrackerSensor):
-    """The most recent weight, in kilograms."""
-
-    _sensor_type = SENSOR_TYPE_WEIGHT
-    _data_key = "last_growth"
-    _imperial_unit = UnitOfMass.POUNDS
-    _attr_device_class = SensorDeviceClass.WEIGHT
-    _attr_state_class = SensorStateClass.MEASUREMENT
-    _attr_native_unit_of_measurement = UnitOfMass.KILOGRAMS
-    _attr_suggested_display_precision = 2
-
-    def _value(self, record):
-        weight = record.get("weight")
-        if not weight:  # 0 is "not measured"
-            return None
-        if record.get("is_english_weight", record.get("weight_unit") == "lbs"):
-            weight = _MASS(weight, UnitOfMass.POUNDS, UnitOfMass.KILOGRAMS)
-        return round(weight, 3)
-
-    def _attributes(self, record):
-        return {
-            ATTR_TIME: record.get("weight_time", record.get("time")),
-            "weight": record.get("weight", 0),
-            "unit": record.get("weight_unit", "lbs"),
-        } | _note(record)
-
-
-class BabyTrackerLengthSensor(BabyTrackerSensor):
-    """The most recent length/height, in centimetres."""
-
-    _sensor_type = SENSOR_TYPE_LENGTH
-    _data_key = "last_growth"
-    _field = "length"
-    _imperial_unit = UnitOfLength.INCHES
-    _attr_device_class = SensorDeviceClass.DISTANCE
-    _attr_state_class = SensorStateClass.MEASUREMENT
-    _attr_native_unit_of_measurement = UnitOfLength.CENTIMETERS
-    _attr_suggested_display_precision = 1
-
-    def _value(self, record):
-        length = record.get(self._field)
-        if not length:  # 0 is "not measured"
-            return None
-        if self._english(record):
-            length = _DISTANCE(length, UnitOfLength.INCHES, UnitOfLength.CENTIMETERS)
-        return round(length, 1)
-
-    def _english(self, record):
-        """Whether this measure was recorded in inches (head and length can differ between visits)."""
-        key = f"is_english_{self._field}"
-        return record[key] if key in record else record.get("is_english_length", record.get("length_unit") == "in")
-
-    def _attributes(self, record):
-        return {
-            # When this measure was taken, which may be an earlier visit than the latest one
-            ATTR_TIME: record.get(f"{self._field}_time", record.get("time")),
-            self._field: record.get(self._field, 0),
-            "unit": "in" if self._english(record) else "cm",
-        } | _note(record)
-
-
-class BabyTrackerHeadSensor(BabyTrackerLengthSensor):
-    """The most recent head circumference, in centimetres."""
-
-    _sensor_type = SENSOR_TYPE_HEAD
-    _field = "head"
-
-
-# --- Daily summary, feeding timer and sleep pattern ---
-
-class BabyTrackerDailySummarySensor(BabyTrackerSensor):
-    """Feedings so far today, with the rest of today's totals as attributes."""
-
-    _sensor_type = SENSOR_TYPE_DAILY_SUMMARY
-    _data_key = "daily_summary"
-    _attr_state_class = SensorStateClass.MEASUREMENT
-    _attr_native_unit_of_measurement = UNIT_FEEDINGS
-
-    def _value(self, record):
-        return record.get("total_feedings", 0)
-
-    def _attributes(self, record):
-        return {
-            "formula_oz": record.get("formula_oz", 0),
-            "nursing_minutes": record.get("nursing_minutes", 0),
-            "diaper_count": record.get("diaper_count", 0),
-            "sleep_hours": record.get("sleep_hours", 0),
-            "window": "today",
-        }
-
-
-class BabyTrackerFeedingTimerSensor(ClockTickMixin, BabyTrackerSensor):
-    """Minutes until the next feeding is due (negative once overdue)."""
-
-    _sensor_type = SENSOR_TYPE_FEEDING_TIMER
-    _group = "feeds"
-    _data_key = "time_since_last_feeding"
-    _attr_device_class = SensorDeviceClass.DURATION
-    _attr_state_class = SensorStateClass.MEASUREMENT
-    _attr_native_unit_of_measurement = UnitOfTime.MINUTES
-
-    def _compute_timer(self):
-        """(minutes_remaining, status, threshold_hours, next_feeding_time, hours_since), all None without data."""
-        time_data = self._record()
-        hours_since = hours_since_feeding(self.coordinator, time_data)
-        if hours_since is None:
-            return None, None, None, None, None
-
-        threshold_hours, _ = _get_age_threshold(_get_baby_age_days(self._get_baby_info()), FEEDING_THRESHOLDS)
-        minutes_remaining = int(threshold_hours * 60 - hours_since * 60)
-
-        if minutes_remaining > 30:
-            status = "ok"
-        elif minutes_remaining > 0:
-            status = "soon"
-        else:
-            status = "overdue"
-
-        # Estimate next feeding time
-        last_fed = parse_time(time_data.get("last_feeding_time"))
-        next_feeding_time = None
-        if last_fed:
-            next_feeding_time = (last_fed + timedelta(hours=threshold_hours)).strftime("%Y-%m-%d %H:%M:%S %z")
-
-        return minutes_remaining, status, threshold_hours, next_feeding_time, hours_since
-
-    @property
-    def icon(self):
-        """Return icon based on status."""
-        if not self._quiet() and self._compute_timer()[1] == "overdue":
-            return "mdi:timer-alert-outline"
-        return "mdi:timer-outline"
-
-    @property
-    def native_value(self):
-        return None if self._quiet() else self._compute_timer()[0]
-
-    @property
-    def extra_state_attributes(self):
-        if self._quiet():
-            return {"reason": REASON_NOT_TRACKED}
-        _, status, threshold_hours, next_feeding_time, hours_since = self._compute_timer()
-        attrs = {
-            "status": status,
-            "threshold_hours": threshold_hours,
-            "hours_since_last": _round(hours_since, 2),
-        }
-        if next_feeding_time:
-            attrs["next_feeding_time"] = next_feeding_time
-        return attrs
-
-
-class BabyTrackerBedtimeAnalysisSensor(BabyTrackerSensor):
-    """The average bedtime over the last two weeks, with per-day data for graphing."""
-
-    _sensor_type = SENSOR_TYPE_BEDTIME_ANALYSIS
-    _data_key = "sleep_analysis"
-
-    @staticmethod
-    def _clean(value):
-        """The client says "N/A" where there is nothing to average."""
-        return None if value == "N/A" else value
-
-    def _value(self, record):
-        return self._clean(record.get("avg_bedtime"))
-
-    def _attributes(self, record):
-        return {
-            "avg_wake_time": self._clean(record.get("avg_wake_time")),
-            "avg_sleep_duration_hours": record.get("avg_sleep_duration_hours"),
-            "avg_bedtime_minutes": record.get("avg_bedtime_minutes"),
-            "avg_wake_time_minutes": record.get("avg_wake_time_minutes"),
-            "days_analyzed": record.get("days_analyzed"),
-            "per_day": record.get("per_day", []),
-        }
-
-
-# --- Insights: derived from the logged data (see client/insights.py) ---
-
-class BabyTrackerInsightSensor(BabyTrackerSensor):
-    """Base for sensors that read one section of a baby's insights."""
-
-    _data_key = "insights"
-    _section = None  # key in the insights dict, e.g. "next_feed"
-    _attribute_keys = ()  # copied from the section into the attributes
-
-    def _get_section(self):
-        """This baby's section of the insights as a dict (empty when missing)."""
-        return ((self._get_baby_data() or {}).get("insights") or {}).get(self._section) or {}
-
-    def _record(self):
-        return self._get_section() or None
-
-    def _attributes(self, record):
-        return {key: record.get(key) for key in self._attribute_keys}
-
-
-class BabyTrackerNextFeedSensor(BabyTrackerInsightSensor):
-    """When the next feed is expected, from the pattern of recent feeds."""
-
-    _sensor_type = "next_feed"
-    _group = "feeds"
-    _section = "next_feed"
-    _attribute_keys = ("interval_hours", "basis", "sample_count", "bucket", "last_feed_at",
-                       "max_gap_hours", "wake_by", "overdue")
-    _attr_device_class = SensorDeviceClass.TIMESTAMP
-
-    def _value(self, record):
-        return parse_time(record.get("predicted_at"))
-
-    def _attributes(self, record):
-        attrs = super()._attributes(record)
-        attrs["interval_hours"] = _round(attrs["interval_hours"], 2)
-        return attrs
-
-
-class BabyTrackerFeedIntervalSensor(BabyTrackerInsightSensor):
-    """The usual time between feeds right now."""
-
-    _sensor_type = "feed_interval"
-    _group = "feeds"
-    _section = "next_feed"
-    _attribute_keys = ("basis", "sample_count", "bucket")
-    _attr_device_class = SensorDeviceClass.DURATION
-    _attr_state_class = SensorStateClass.MEASUREMENT
-    _attr_native_unit_of_measurement = UnitOfTime.HOURS
-    _attr_suggested_display_precision = 1
-
-    def _value(self, record):
-        return _round(record.get("interval_hours"), 2)
-
-
-class BabyTrackerNextSleepSensor(BabyTrackerInsightSensor):
-    """When the baby will probably need sleep next, from their own recent wake windows."""
-
-    _sensor_type = "next_sleep"
-    _group = "sleep"
-    _section = "next_sleep"
-    _attribute_keys = ("awake_since", "wake_window_hours", "window_min_hours", "window_max_hours",
-                       "max_awake_hours", "basis", "sample_count", "bucket", "overdue")
-    _attr_device_class = SensorDeviceClass.TIMESTAMP
-
-    def _value(self, record):
-        return None if record.get("is_asleep") else parse_time(record.get("next_sleep_at"))
-
-    def _attributes(self, record):
-        attrs = super()._attributes(record)
-        attrs["wake_window_hours"] = _round(attrs["wake_window_hours"], 2)
-        return attrs
-
-
-class BabyTrackerExpectedWakeSensor(BabyTrackerInsightSensor):
-    """When a sleeping baby is expected to wake, from the usual length of their sleeps."""
-
-    _sensor_type = "expected_wake"
-    _group = "sleep"
-    _section = "next_sleep"
-    _attribute_keys = ("asleep_since", "basis", "sample_count", "bucket")
-    _attr_device_class = SensorDeviceClass.TIMESTAMP
-
-    def _value(self, record):
-        return parse_time(record.get("expected_wake_at")) if record.get("is_asleep") else None
-
-
-class BabyTrackerWakeWindowSensor(BabyTrackerInsightSensor):
-    """How long the baby usually stays awake between sleeps right now."""
-
-    _sensor_type = "wake_window"
-    _group = "sleep"
-    _section = "next_sleep"
-    _attribute_keys = ("window_min_hours", "window_max_hours", "basis")
-    _attr_device_class = SensorDeviceClass.DURATION
-    _attr_state_class = SensorStateClass.MEASUREMENT
-    _attr_native_unit_of_measurement = UnitOfTime.HOURS
-    _attr_suggested_display_precision = 1
-
-    def _value(self, record):
-        return _round(record.get("wake_window_hours"), 2)
-
-
-class BabyTrackerIntakeSensor(BabyTrackerInsightSensor):
-    """Bottle milk (formula and pumped) in the last 24 hours."""
-
-    _sensor_type = "intake_24h"
-    _group = "feeds"
-    _section = "intake"
-    _attribute_keys = ("expected_min_ml", "expected_max_ml", "status", "reason",
-                       "bottle_feeds", "nursing_feeds", "ml_per_kg")
-    _imperial_unit = UnitOfVolume.FLUID_OUNCES
-    _attr_device_class = SensorDeviceClass.VOLUME
-    _attr_native_unit_of_measurement = UnitOfVolume.MILLILITERS
-    _attr_suggested_display_precision = 1
-
-    def _value(self, record):
-        return _round(record.get("actual_ml"), 1)
-
-    def _attributes(self, record):
-        attrs = super()._attributes(record)
-        attrs["ml_per_kg"] = _round(attrs["ml_per_kg"], 1)
-        return attrs
-
-
-class BabyTrackerIntakeStatusSensor(BabyTrackerInsightSensor):
-    """Whether the last 24 hours of bottle milk is low, ok or high for the baby's weight."""
-
-    _sensor_type = "intake_status"
-    _group = "feeds"
-    _section = "intake"
-    _attribute_keys = ("reason",)
-    _STATUSES = ("low", "ok", "high", "unknown")
-    _attr_device_class = SensorDeviceClass.ENUM
-    _attr_options = list(_STATUSES)
-
-    def _value(self, record):
-        status = record.get("status")
-        return status if status in self._STATUSES else None
-
-
-class BabyTrackerDiaperAdequacySensor(BabyTrackerInsightSensor):
-    """Whether the last 24 hours of wet and dirty diapers is enough for the baby's age."""
-
-    _sensor_type = "diaper_adequacy"
-    _group = "diapers"
-    _section = "diapers"
-    _attribute_keys = ("wet_count", "dirty_count", "expected_min_wet", "note")
-    _STATUSES = ("ok", "low", "unknown")
-    _attr_device_class = SensorDeviceClass.ENUM
-    _attr_options = list(_STATUSES)
-
-    def _value(self, record):
-        status = record.get("status")
-        return status if status in self._STATUSES else None
-
-
-class BabyTrackerGrowthPercentileSensor(BabyTrackerInsightSensor):
-    """Where the latest weight, length or head measurement sits on the WHO growth standard."""
-
-    _section = "growth"
-    _attribute_keys = ("z", "p3", "p50", "p97", "measured_at", "age_months")
-    _attr_state_class = SensorStateClass.MEASUREMENT
-    _attr_native_unit_of_measurement = "%"
-    _attr_suggested_display_precision = 0
-
-    def __init__(self, coordinator, baby_name, kind):
-        super().__init__(coordinator, baby_name, f"{kind}_percentile")
-        self._kind = kind
-
-    def _get_section(self):
-        return (super()._get_section().get(self._kind)) or {}
-
-    def _value(self, record):
-        return _round(record.get("percentile"), 1)
-
-    def _attributes(self, record):
-        attrs = super()._attributes(record)
-        for key in ("z", "p3", "p50", "p97", "age_months"):
-            attrs[key] = _round(attrs[key], 2)
-        return attrs
-
-
-class BabyTrackerWeightGainSensor(BabyTrackerInsightSensor):
-    """Weight gain in grams per day between the latest two weights."""
-
-    _sensor_type = "weight_gain"
-    _section = "weight_velocity"
-    _attribute_keys = ("status", "expected_min", "expected_max", "span_days",
-                       "from_at", "to_at", "reason")
-    _attr_state_class = SensorStateClass.MEASUREMENT
-    _attr_native_unit_of_measurement = "g/d"
-    _attr_suggested_display_precision = 0
-
-    def _value(self, record):
-        return _round(record.get("grams_per_day"), 1)
-
-    def _attributes(self, record):
-        attrs = super()._attributes(record)
-        attrs["span_days"] = _round(attrs["span_days"], 1)
-        return attrs
-
-
-class BabyTrackerCorrectedAgeSensor(BabyTrackerInsightSensor):
-    """Age in days, corrected for prematurity when the baby was born before 37 weeks."""
-
-    _sensor_type = "corrected_age"
-    _section = "age"
-    _attribute_keys = ("chronological_days", "corrected_months", "premature",
-                       "correction_applied", "gestation_days")
-    _attr_entity_category = EntityCategory.DIAGNOSTIC
-    _attr_native_unit_of_measurement = UnitOfTime.DAYS
-
-    def _value(self, record):
-        return record.get("corrected_days")
-
-    def _attributes(self, record):
-        attrs = super()._attributes(record)
-        attrs["corrected_months"] = _round(attrs["corrected_months"], 2)
-        return attrs
-
-
-# --- Derived from records already stored (see client/database.py) ---
-
-def _iso(value):
-    """A client time as an ISO string for an attribute, None when missing."""
-    moment = parse_time(value)
-    return moment.isoformat() if moment else None
-
-
-class BabyTrackerNextBreastSensor(BabyTrackerSensor):
-    """Which breast to offer next: the side the last nursing or pump session did not finish on."""
-
-    _sensor_type = "next_breast"
-    _data_key = "next_breast"
-    _SIDES = ("left", "right", "unknown")
-    _attr_device_class = SensorDeviceClass.ENUM
-    _attr_options = list(_SIDES)
-
-    def _value(self, record):
-        side = record.get("next_side")
-        return side if side in self._SIDES else None
-
-    def _attributes(self, record):
-        return {
-            "last_side": record.get("last_side"),
-            "last_type": record.get("last_type"),
-            "last_time": _iso(record.get("last_time")),
-        }
-
-
-class BabyTrackerNextMedicineDoseSensor(BabyTrackerSensor):
-    """When the last medicine given can be given again (its interval after the last dose)."""
-
-    _sensor_type = "next_medicine_dose"
-    _data_key = "next_medicine_dose"
-    _attr_device_class = SensorDeviceClass.TIMESTAMP
-
-    def _value(self, record):
-        return parse_time(record.get("next_dose_at"))  # unknown when the medicine has no interval
-
-    def _attributes(self, record):
-        return {
-            "medicine_name": record.get("medicine_name"),
-            ATTR_AMOUNT: record.get("amount"),
-            "unit": record.get("unit"),
-            "last_given": _iso(record.get("last_given")),
-            "interval_minutes": record.get("interval_minutes"),
-        }
-
-
-class BabyTrackerUpcomingSensor(BabyTrackerSensor):
-    """The next item the baby hasn't logged, by the age (in months) it is expected at."""
-
-    _MAX_LISTED = 10
-
-    def _value(self, record):
-        return str(record[0]["name"])[:255]
-
-    def _attributes(self, record):
-        return {
-            "for_age_months": record[0]["for_age"],
-            "count": len(record),
-            "upcoming": [{"name": item["name"], "for_age_months": item["for_age"]}
-                         for item in record[:self._MAX_LISTED]],
-        }
-
-
-class BabyTrackerUpcomingMilestonesSensor(BabyTrackerUpcomingSensor):
-    _sensor_type = "upcoming_milestones"
-    _data_key = "upcoming_milestones"
-
-
-class BabyTrackerUpcomingVaccinesSensor(BabyTrackerUpcomingSensor):
-    _sensor_type = "upcoming_vaccines"
-    _data_key = "upcoming_vaccines"
-
-
-class BabyTrackerRecentEntriesSensor(BabyTrackerSensor):
-    """
-    The baby's newest records of every kind, for dashboards and the delete_record service: the
-    state is the newest one's label and the records attribute lists them with the type and ID the
-    service takes.
-    """
-
-    _sensor_type = "recent_entries"
-    _data_key = "recent_records"
-    _attr_entity_category = EntityCategory.DIAGNOSTIC
-
-    def _value(self, record):
-        return str(record[0]["kind"])[:255]
-
-    def _attributes(self, record):
-        return {"records": record}
-
-
-# --- Household: all babies together, on the account's own "Baby Tracker" device ---
-
-class BabyTrackerHouseholdSensor(CoordinatorEntity, SensorEntity):
-    """Base for sensors that look across every baby."""
-
-    _attr_has_entity_name = True
-    _sensor_type = None  # the unique ID suffix, and the translation key
-
-    def __init__(self, coordinator):
-        super().__init__(coordinator)
-        self._attr_translation_key = self._sensor_type
-        self._attr_unique_id = f"{DOMAIN}_{coordinator.email}_system_{self._sensor_type}"
-        self._attr_device_info = system_device_info(coordinator)
-
-    def _babies(self, group=None):
-        """[(baby name, that baby's data)] for every baby (only those with the group tracked, if one is named)."""
-        babies = ((self.coordinator.data or {}).get("baby_data") or {}).items()
-        return [(name, data) for name, data in babies if group is None or is_tracked(data, group)]
-
-    def _account(self):
-        return (self.coordinator.data or {}).get("account") or {}
-
-    def _next_feed(self):
-        """({baby name: predicted time} for every baby with one, (name, time) of the soonest or None)."""
-        predictions = {}
-        for name, data in self._babies("feeds"):
-            moment = parse_time((((data.get("insights") or {}).get("next_feed")) or {}).get("predicted_at"))
-            if moment:
-                predictions[name] = moment
-        return predictions, (min(predictions.items(), key=lambda item: item[1]) if predictions else None)
-
-    def _last_fed(self):
-        """(baby name, time) of whoever was fed most recently, else None."""
-        fed = [(name, parse_time((data.get("last_feeding") or {}).get("time"))) for name, data in self._babies("feeds")]
-        fed = [item for item in fed if item[1]]
-        return max(fed, key=lambda item: item[1]) if fed else None
-
-
-class BabyTrackerNextFeedDueSensor(BabyTrackerHouseholdSensor):
-    """When the next feed is due, for whichever baby is due first."""
-
-    _sensor_type = "next_feed_due"
-    _attr_device_class = SensorDeviceClass.TIMESTAMP
-
-    @property
-    def native_value(self):
-        _, soonest = self._next_feed()
-        return soonest[1] if soonest else None
-
-    @property
-    def extra_state_attributes(self):
-        predictions, soonest = self._next_feed()
-        return {
-            "baby": soonest[0] if soonest else None,
-            "predictions": {name: moment.isoformat() for name, moment in predictions.items()},
-        }
-
-
-class BabyTrackerNextFeedBabySensor(BabyTrackerHouseholdSensor):
-    """Which baby is due to feed first."""
-
-    _sensor_type = "next_feed_baby"
-
-    @property
-    def native_value(self):
-        _, soonest = self._next_feed()
-        return soonest[0] if soonest else None
-
-    @property
-    def extra_state_attributes(self):
-        _, soonest = self._next_feed()
-        return {"predicted_at": soonest[1].isoformat() if soonest else None}
-
-
-class BabyTrackerLastFedBabySensor(BabyTrackerHouseholdSensor):
-    """Which baby was fed most recently."""
-
-    _sensor_type = "last_fed_baby"
-
-    @property
-    def native_value(self):
-        last = self._last_fed()
-        return last[0] if last else None
-
-    @property
-    def extra_state_attributes(self):
-        last = self._last_fed()
-        return {"time": last[1].isoformat() if last else None}
-
-
-class BabyTrackerBabiesAsleepSensor(BabyTrackerHouseholdSensor):
-    """How many babies are asleep right now."""
-
-    _sensor_type = "babies_asleep"
-    _attr_state_class = SensorStateClass.MEASUREMENT
-    _attr_native_unit_of_measurement = "babies"
-
-    def _asleep(self):
-        return [name for name, data in self._babies("sleep") if (data.get("last_sleep") or {}).get("is_sleeping")]
-
-    @property
-    def native_value(self):
-        return len(self._asleep()) if self.coordinator.data else None
-
-    @property
-    def extra_state_attributes(self):
-        return {"babies": self._asleep()}
-
-
-class BabyTrackerFeedsTodaySensor(BabyTrackerHouseholdSensor):
-    """Feedings so far today, across every baby."""
-
-    _sensor_type = "feeds_today"
-    _attr_state_class = SensorStateClass.MEASUREMENT
-    _attr_native_unit_of_measurement = UNIT_FEEDINGS
-
-    def _counts(self):
-        return {name: (data.get("daily_summary") or {}).get("total_feedings", 0) for name, data in self._babies("feeds")}
-
-    @property
-    def native_value(self):
-        return sum(self._counts().values()) if self.coordinator.data else None
-
-    @property
-    def extra_state_attributes(self):
-        return {"per_baby": self._counts(), "window": "today"}
-
-
-class BabyTrackerPendingUploadsSensor(BabyTrackerHouseholdSensor):
-    """Records logged here that the Baby Tracker server has not received yet."""
-
-    _sensor_type = "pending_uploads"
-    _attr_entity_category = EntityCategory.DIAGNOSTIC
-    _attr_state_class = SensorStateClass.MEASUREMENT
-    _attr_native_unit_of_measurement = "records"
-
-    @property
-    def native_value(self):
-        return self._account().get("pending_uploads")
-
-
-class BabyTrackerPumpedMilkInventorySensor(BabyTrackerHouseholdSensor):
-    """Pumped milk in store: everything pumped (with inventory adjustments) minus everything fed."""
-
-    _sensor_type = "pumped_milk_inventory"
-    _attr_device_class = SensorDeviceClass.VOLUME_STORAGE  # a stock level, so 'measurement' is allowed
-    _attr_suggested_display_precision = 1
-    _attr_state_class = SensorStateClass.MEASUREMENT
-    _attr_native_unit_of_measurement = UnitOfVolume.MILLILITERS
-
-    def __init__(self, coordinator):
-        super().__init__(coordinator)
-        # The entry's unit setting decides what is shown, as for the baby's volume sensors
-        self._attr_suggested_unit_of_measurement = (
-            UnitOfVolume.MILLILITERS if coordinator.unit_system == UNIT_SYSTEM_METRIC else UnitOfVolume.FLUID_OUNCES
-        )
-
-    def _inventory(self):
-        return self._account().get("pumped_milk_inventory") or {}
-
-    @property
-    def native_value(self):
-        return self._inventory().get("ml")
-
-    @property
-    def extra_state_attributes(self):
-        inventory = self._inventory()
-        return {"pumped_ml": inventory.get("pumped_ml"), "fed_ml": inventory.get("fed_ml")}
-
-
-HOUSEHOLD_SENSORS = (
-    BabyTrackerNextFeedDueSensor,
-    BabyTrackerNextFeedBabySensor,
-    BabyTrackerLastFedBabySensor,
-    BabyTrackerBabiesAsleepSensor,
-    BabyTrackerFeedsTodaySensor,
-    BabyTrackerPendingUploadsSensor,
-    BabyTrackerPumpedMilkInventorySensor,
+    return _minutes(sleep.duration)
+
+
+# Core PR 4
+@dataclass(frozen=True, kw_only=True)
+class BabyTrackerLastDetailSensorDescription(SensorEntityDescription):
+    """One reading of a baby's newest nursing or sleep."""
+
+    value_fn: Callable[[BabyData], datetime | int | None]
+
+
+# Core PR 4
+# The last feed sensor follows the newest feed of any kind, so a bottle after a nursing hides the
+# nursing: the last nursing sensor follows the newest nursing alone.
+LAST_DETAIL_SENSORS: tuple[BabyTrackerLastDetailSensorDescription, ...] = (
+    BabyTrackerLastDetailSensorDescription(
+        key="last_nursing",
+        translation_key="last_nursing",
+        device_class=SensorDeviceClass.TIMESTAMP,
+        value_fn=_nursing_time,
+    ),
+    BabyTrackerLastDetailSensorDescription(
+        key="last_sleep_duration",
+        translation_key="last_sleep_duration",
+        device_class=SensorDeviceClass.DURATION,
+        native_unit_of_measurement=UnitOfTime.MINUTES,
+        value_fn=_sleep_minutes,
+    ),
 )
 
 
-# Sensors every baby gets (the growth percentiles take an extra argument)
-PER_BABY_SENSORS = (
-    BabyTrackerInfoSensor,
-    BabyTrackerLastFeedingSensor,
-    BabyTrackerLastFeedingTimeSensor,
-    BabyTrackerLastDiaperSensor,
-    BabyTrackerLastDiaperTimeSensor,
-    BabyTrackerLastWetDiaperTimeSensor,
-    BabyTrackerLastDirtyDiaperTimeSensor,
-    BabyTrackerLastSleepSensor,
-    BabyTrackerLastSleepTimeSensor,
-    BabyTrackerLastNursingSensor,
-    BabyTrackerLastBathSensor,
-    BabyTrackerLastPumpSensor,
-    BabyTrackerPumpSummarySensor,
-    BabyTrackerLastMedicineSensor,
-    BabyTrackerLastActivitySensor,
-    BabyTrackerLastMilestoneSensor,
-    BabyTrackerLastDoctorVisitSensor,
-    BabyTrackerLastVaccineSensor,
-    BabyTrackerWeightSensor,
-    BabyTrackerLengthSensor,
-    BabyTrackerHeadSensor,
-    BabyTrackerLastTemperatureSensor,
-    BabyTrackerFeedingCountSensor,
-    BabyTrackerNursingMinutesSensor,
-    BabyTrackerBottleVolumeSensor,
-    BabyTrackerDiaperCountSensor,
-    BabyTrackerPoopyCountSensor,
-    BabyTrackerWetCountSensor,
-    BabyTrackerTimeSinceLastFeedingSensor,
-    BabyTrackerDailySummarySensor,
-    BabyTrackerFeedingTimerSensor,
-    BabyTrackerBedtimeAnalysisSensor,
-    BabyTrackerNextFeedSensor,
-    BabyTrackerFeedIntervalSensor,
-    BabyTrackerNextSleepSensor,
-    BabyTrackerExpectedWakeSensor,
-    BabyTrackerWakeWindowSensor,
-    BabyTrackerIntakeSensor,
-    BabyTrackerIntakeStatusSensor,
-    BabyTrackerDiaperAdequacySensor,
-    BabyTrackerWeightGainSensor,
-    BabyTrackerCorrectedAgeSensor,
-    BabyTrackerNextBreastSensor,
-    BabyTrackerNextMedicineDoseSensor,
-    BabyTrackerUpcomingMilestonesSensor,
-    BabyTrackerUpcomingVaccinesSensor,
-    BabyTrackerRecentEntriesSensor,
+# Core PR 4
+class BabyTrackerLastDetailSensor(BabyTrackerBabyEntity, SensorEntity):
+    """When a baby's newest nursing happened, or the minutes of its newest sleep.
+
+    A nursing timed on a phone syncs only once it stops, so the last nursing sensor shows the last
+    finished one. The sleep duration is unknown while the newest sleep still runs.
+    """
+
+    entity_description: BabyTrackerLastDetailSensorDescription
+
+    @property
+    @override
+    def native_value(self) -> datetime | int | None:
+        """Return the reading for the baby, or None when there's nothing to read yet."""
+        baby = self._baby
+        return self.entity_description.value_fn(baby) if baby is not None else None
+
+
+# Core PR 28
+LAST_ACTIVITY = SensorEntityDescription(
+    key="last_activity",
+    translation_key="last_activity",
+    device_class=SensorDeviceClass.TIMESTAMP,
 )
+
+
+# Core PR 28
+class BabyTrackerLastActivitySensor(BabyTrackerBabyEntity, SensorEntity):
+    """When the baby's newest activity of one type was, built in or added in the app.
+
+    One is added for each type the baby has an activity of. It is keyed on the type's ID, so a
+    type renamed in the app keeps its sensor, and named after the type.
+    """
+
+    def __init__(self, coordinator: BabyTrackerCoordinator, baby_id: str, type_id: str) -> None:
+        """Set up the sensor of one activity type for one baby."""
+        super().__init__(coordinator, LAST_ACTIVITY, baby_id)
+        self._type_id = type_id
+        self._attr_unique_id = f"{baby_id}_{LAST_ACTIVITY.key}_{type_id}"
+        names = coordinator.data.activity_names or {}
+        self._attr_translation_placeholders = {"activity": names.get(type_id, type_id)}
+
+    @property
+    def _activity(self) -> OtherActivity | None:
+        baby = self._baby
+        return (baby.activities or {}).get(self._type_id) if baby is not None else None
+
+    @property
+    @override
+    def native_value(self) -> datetime | None:
+        """Return when the newest activity of the type was."""
+        activity = self._activity
+        return activity.time if activity is not None else None
+
+    @property
+    @override
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Return the newest activity's minutes and note, each None when unset."""
+        activity = self._activity
+        duration: object = activity.duration if activity is not None else None
+        whole = isinstance(duration, int) and not isinstance(duration, bool)
+        return {"duration_minutes": duration if whole else None, "note": _note(activity)}
+
+
+# Core PR 29
+# Home Assistant's unit for each unit the library reads a temperature or growth measurement in.
+READING_UNITS = {
+    UNIT_FAHRENHEIT: UnitOfTemperature.FAHRENHEIT,
+    UNIT_CELSIUS: UnitOfTemperature.CELSIUS,
+    UNIT_POUNDS: UnitOfMass.POUNDS,
+    UNIT_KILOGRAMS: UnitOfMass.KILOGRAMS,
+    UNIT_INCHES: UnitOfLength.INCHES,
+    UNIT_CENTIMETERS: UnitOfLength.CENTIMETERS,
+}
+
+
+# Core PR 29
+def _weight_unit(units: UnitSystem) -> str:
+    return UnitOfMass.POUNDS if units.mass_unit == UnitOfMass.POUNDS else UnitOfMass.KILOGRAMS
+
+
+# Core PR 29
+def _length_unit(units: UnitSystem) -> str:
+    return (
+        UnitOfLength.INCHES if units.length_unit == UnitOfLength.MILES else UnitOfLength.CENTIMETERS
+    )
+
+
+# Core PR 29
+@dataclass(frozen=True, kw_only=True)
+class BabyTrackerReadingSensorDescription(SensorEntityDescription):
+    """A baby's newest temperature, weight, length, or head circumference."""
+
+    record_fn: Callable[[BabyData], Record | None]
+    reading_fn: Callable[[Record | None], Measurement | None]
+    # The unit system's unit, used to show a reading in and as the unit before the first one.
+    system_unit_fn: Callable[[UnitSystem], str]
+    # Whether Home Assistant should show readings in the unit system's unit. Temperatures always
+    # are, so only weights and lengths ask.
+    suggest_system_unit: bool = True
+
+
+# Core PR 29
+READING_SENSORS: tuple[BabyTrackerReadingSensorDescription, ...] = (
+    BabyTrackerReadingSensorDescription(
+        key="last_temperature",
+        translation_key="last_temperature",
+        device_class=SensorDeviceClass.TEMPERATURE,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=1,
+        record_fn=lambda baby: baby.temperature,
+        reading_fn=temperature_reading,
+        system_unit_fn=lambda units: units.temperature_unit,
+        suggest_system_unit=False,
+    ),
+    BabyTrackerReadingSensorDescription(
+        key="weight",
+        translation_key="weight",
+        device_class=SensorDeviceClass.WEIGHT,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=2,
+        record_fn=lambda baby: baby.weight,
+        reading_fn=weight_reading,
+        system_unit_fn=_weight_unit,
+    ),
+    BabyTrackerReadingSensorDescription(
+        key="length",
+        translation_key="length",
+        device_class=SensorDeviceClass.DISTANCE,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=1,
+        record_fn=lambda baby: baby.length,
+        reading_fn=length_reading,
+        system_unit_fn=_length_unit,
+    ),
+    BabyTrackerReadingSensorDescription(
+        key="head_circumference",
+        translation_key="head_circumference",
+        device_class=SensorDeviceClass.DISTANCE,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=1,
+        record_fn=lambda baby: baby.head,
+        reading_fn=head_reading,
+        system_unit_fn=_length_unit,
+    ),
+)
+
+
+# Core PR 29
+class BabyTrackerReadingSensor(BabyTrackerBabyEntity, SensorEntity):
+    """A baby's newest temperature or growth measurement, in the unit it was recorded in.
+
+    Each follows the newest record that has its own reading, so a weight logged alone doesn't hide
+    the length from an earlier checkup. Home Assistant shows the reading in the unit system's unit.
+    """
+
+    entity_description: BabyTrackerReadingSensorDescription
+
+    @property
+    def _reading(self) -> tuple[Measurement, datetime] | None:
+        baby = self._baby
+        record = self.entity_description.record_fn(baby) if baby is not None else None
+        reading = self.entity_description.reading_fn(record)
+        if record is None or reading is None or record.time is None:
+            return None
+        return reading, record.time
+
+    @property
+    @override
+    def native_value(self) -> float | None:
+        """Return the reading, to the two decimals the app writes (the apps sync 32-bit floats)."""
+        found = self._reading
+        return round(found[0].value, 2) if found is not None else None
+
+    @property
+    @override
+    def native_unit_of_measurement(self) -> str | None:
+        """Return the reading's unit, or the unit system's before the first reading."""
+        found = self._reading
+        if found is not None and found[0].unit in READING_UNITS:
+            return READING_UNITS[found[0].unit]
+        return self.entity_description.system_unit_fn(self.hass.config.units)
+
+    @property
+    @override
+    def suggested_unit_of_measurement(self) -> str | None:
+        """Return the unit system's unit for a weight or length, so a graph keeps one unit."""
+        if not self.entity_description.suggest_system_unit:
+            return None
+        return self.entity_description.system_unit_fn(self.hass.config.units)
+
+    @property
+    @override
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Return when the reading was taken."""
+        found = self._reading
+        return {"time": found[1].isoformat() if found is not None else None}
+
+
+# One row per kind of sensor: its descriptions and the entity class built from each.
+# Core PR 5
+ACCOUNT_SENSORS: tuple[
+    tuple[tuple[SensorEntityDescription, ...], type[BabyTrackerAccountEntity]], ...
+] = (
+    ((LAST_PUMP,), BabyTrackerLastPumpSensor),
+    ((LAST_BREAST,), BabyTrackerLastBreastSensor),  # Core PR 7
+    ((PUMP_TIMER,), BabyTrackerPumpTimerSensor),  # Core PR 21
+)
+BABY_SENSORS: tuple[
+    tuple[tuple[SensorEntityDescription, ...], type[BabyTrackerBabyEntity]], ...
+] = (
+    (SENSORS, BabyTrackerSensor),
+    (TODAY_SENSORS, BabyTrackerTodaySensor),  # Core PR 7
+    ((SLEEP_TIMER,), BabyTrackerTimerSensor),  # Core PR 8
+    ((NURSING_TIMER,), BabyTrackerTimerSensor),  # Core PR 19
+    (NURSING_TIME_SENSORS, BabyTrackerNursingTimeSensor),  # Core PR 19
+    ((LAST_MEDICINE,), BabyTrackerLastMedicineSensor),  # Core PR 26
+    ((NEXT_MEDICINE_DOSE,), BabyTrackerNextMedicineDoseSensor),  # Core PR 26
+    (LAST_DETAIL_SENSORS, BabyTrackerLastDetailSensor),  # Core PR 4
+    (READING_SENSORS, BabyTrackerReadingSensor),  # Core PR 29
+)
+
+
+def _baby_sensors(
+    coordinator: BabyTrackerCoordinator, baby_ids: Iterable[str]
+) -> list[BabyTrackerBabyEntity]:
+    """Return every sensor of each of the babies."""
+    return [
+        entity_class(coordinator, description, baby_id)
+        for baby_id in baby_ids
+        for descriptions, entity_class in BABY_SENSORS
+        for description in descriptions
+    ]
+
+
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: BabyTrackerConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
+) -> None:
+    """Add the sensors of every baby on the account."""
+    coordinator = entry.runtime_data
+    async_add_entities(  # Core PR 5
+        entity_class(coordinator, description)
+        for descriptions, entity_class in ACCOUNT_SENSORS
+        for description in descriptions
+    )
+    async_add_entities(_baby_sensors(coordinator, coordinator.data.babies))
+    # Core PR 6
+    # Babies that appear in later syncs get their sensors when they appear.
+    known = set(coordinator.data.babies)
+
+    # Core PR 6
+    @callback
+    def _add_new_babies() -> None:
+        # A baby that left (its device is removed with it) is new again if it's added back.
+        known.intersection_update(coordinator.data.babies)
+        new = [baby_id for baby_id in coordinator.data.babies if baby_id not in known]
+        known.update(new)
+        async_add_entities(_baby_sensors(coordinator, new))
+
+    entry.async_on_unload(coordinator.async_add_listener(_add_new_babies))  # Core PR 6
+
+    # Core PR 28
+    # A baby's sensor for an activity type is added once the baby has an activity of that type.
+    activities: set[tuple[str, str]] = set()
+
+    # Core PR 28
+    @callback
+    def _add_new_activities() -> None:
+        babies = coordinator.data.babies
+        # A baby that left takes its sensors with its device, so they're new again if it's back.
+        activities.difference_update({key for key in activities if key[0] not in babies})
+        new = [
+            (baby_id, type_id)
+            for baby_id, baby in babies.items()
+            for type_id in baby.activities or {}
+            if (baby_id, type_id) not in activities
+        ]
+        activities.update(new)
+        async_add_entities(
+            BabyTrackerLastActivitySensor(coordinator, baby_id, type_id) for baby_id, type_id in new
+        )
+
+    _add_new_activities()  # Core PR 28
+    entry.async_on_unload(coordinator.async_add_listener(_add_new_activities))  # Core PR 28

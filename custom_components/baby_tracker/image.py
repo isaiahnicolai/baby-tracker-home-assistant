@@ -1,134 +1,103 @@
-"""Image platform for Baby Tracker: each baby's photo, served only to logged-in users."""
-import mimetypes
+"""Each baby's photo, as an image entity."""
 
-from homeassistant.components.image import ImageEntity
-from homeassistant.config_entries import ConfigEntry
+from collections.abc import Callable
+from dataclasses import dataclass
+from typing import override
+
+from homeassistant.components.image import ImageEntity, ImageEntityDescription
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers.entity_platform import AddEntitiesCallback
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import dt as dt_util
 
-from .const import DOMAIN
-from .entity import baby_device_info, baby_unique_id
+from .coordinator import BabyData, BabyTrackerConfigEntry, BabyTrackerCoordinator
+from .entity import BabyTrackerBabyEntity
 
 PARALLEL_UPDATES = 0
 
 
+@dataclass(frozen=True, kw_only=True)
+class BabyTrackerImageDescription(ImageEntityDescription):
+    """An image of one baby: which picture file it shows."""
+
+    file_fn: Callable[[BabyData], str | None]
+
+
+IMAGES: tuple[BabyTrackerImageDescription, ...] = (
+    # The baby's photo in the app: its cover photo.
+    BabyTrackerImageDescription(
+        key="photo",
+        translation_key="photo",
+        file_fn=lambda baby: baby.photo_file,
+    ),
+)
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
-    entry: ConfigEntry,
-    async_add_entities: AddEntitiesCallback,
+    entry: BabyTrackerConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Set up an image entity for each baby, and a landscape one for each baby that has a landscape photo."""
-    coordinator = hass.data[DOMAIN][entry.entry_id]
-    pictures = coordinator.data.get("baby_pictures") or {}
-    babies = coordinator.data.get("babies") or []
-    async_add_entities(BabyTrackerPhoto(hass, coordinator, baby.name) for baby in babies)
-    async_add_entities(BabyTrackerLatestPhoto(hass, coordinator, baby.name) for baby in babies)
-    async_add_entities(
-        BabyTrackerLandscapePhoto(hass, coordinator, baby.name)
-        for baby in babies
-        if (pictures.get(baby.name) or {}).get("landscape")
-    )
-
-
-def _read(path):
-    with open(path, "rb") as photo:
-        return photo.read()
-
-
-class BabyTrackerPhoto(CoordinatorEntity, ImageEntity):
-    """
-    A baby's photo from the app. The file lives in a private folder in the
-    Home Assistant config directory, not under www, so it is only served
-    through this entity (which needs a login or the entity's access token).
-    """
-
-    _attr_has_entity_name = True
-    _attr_translation_key = "baby_photo"
-
-    def __init__(self, hass, coordinator, baby_name):
-        """Initialize the image."""
-        CoordinatorEntity.__init__(self, coordinator)
-        ImageEntity.__init__(self, hass)
-        self._baby_name = baby_name
-        self._path = None
-        self._attr_unique_id = baby_unique_id(coordinator, baby_name, "photo")
-        self._attr_device_info = baby_device_info(coordinator, baby_name)
-        self._use_photo_from_data()
-
-    def _use_photo_from_data(self):
-        """Take this baby's current photo (file and modification time) from the coordinator's data."""
-        photo = self._picture(((self.coordinator.data or {}).get("baby_pictures") or {}).get(self._baby_name))
-        self._path = photo["path"] if photo else None
-        # image_last_updated is what tells the frontend the picture has changed
-        self._attr_image_last_updated = photo["updated"] if photo else None
-        self._attr_content_type = (mimetypes.guess_type(self._path)[0] if self._path else None) or "image/jpeg"
-
-    def _picture(self, pictures):
-        """Which of the baby's downloaded pictures this entity shows (a {"path", "updated"} dict, or None)."""
-        return pictures if pictures and pictures.get("path") else None
+    """Add the images of every baby, and of babies that appear in later syncs."""
+    coordinator = entry.runtime_data
+    known: set[str] = set()
 
     @callback
+    def _add_new_babies() -> None:
+        # A baby that left (its device is removed with it) is new again if it's added back.
+        known.intersection_update(coordinator.data.babies)
+        new = [baby_id for baby_id in coordinator.data.babies if baby_id not in known]
+        known.update(new)
+        async_add_entities(
+            BabyTrackerImage(coordinator, description, baby_id)
+            for baby_id in new
+            for description in IMAGES
+        )
+
+    _add_new_babies()
+    entry.async_on_unload(coordinator.async_add_listener(_add_new_babies))
+
+
+class BabyTrackerImage(BabyTrackerBabyEntity, ImageEntity):
+    """A picture of a baby from the service, downloaded when the frontend asks for it.
+
+    The picture's time moves when its file name does (and at start-up, so it moves after every
+    restart or reload), so the frontend asks for it again only then. Nothing is downloaded at sync
+    or setup: ``async_image`` asks the coordinator's picture cache, which downloads a file once.
+    """
+
+    entity_description: BabyTrackerImageDescription
+    _attr_content_type = "image/jpeg"
+
+    def __init__(
+        self,
+        coordinator: BabyTrackerCoordinator,
+        description: BabyTrackerImageDescription,
+        baby_id: str,
+    ) -> None:
+        """Set up an image for one baby."""
+        BabyTrackerBabyEntity.__init__(self, coordinator, description, baby_id)
+        ImageEntity.__init__(self, coordinator.hass)
+        self._shown: str | None = None
+        self._note_change()
+
+    def _file(self) -> str | None:
+        baby = self._baby
+        return self.entity_description.file_fn(baby) if baby is not None else None
+
+    def _note_change(self) -> None:
+        """Move the image's time when the file it shows changes, and clear it with no file."""
+        file = self._file()
+        if file != self._shown:
+            self._shown = file
+            self._attr_image_last_updated = dt_util.utcnow() if file else None
+
+    @callback
+    @override
     def _handle_coordinator_update(self) -> None:
-        self._use_photo_from_data()
+        self._note_change()
         super()._handle_coordinator_update()
 
+    @override
     async def async_image(self) -> bytes | None:
-        """Return the photo's bytes, or None when the baby has no photo."""
-        if not self._path:
-            return None
-        try:
-            return await self.hass.async_add_executor_job(_read, self._path)
-        except OSError:
-            return None
-
-
-class BabyTrackerLandscapePhoto(BabyTrackerPhoto):
-    """The app's landscape version of the baby's photo (the wide crop), when the baby has one."""
-
-    _attr_translation_key = "baby_photo_landscape"
-
-    def __init__(self, hass, coordinator, baby_name):
-        """Initialize the image."""
-        super().__init__(hass, coordinator, baby_name)
-        self._attr_unique_id = baby_unique_id(coordinator, baby_name, "photo_landscape")
-
-    def _picture(self, pictures):
-        return (pictures or {}).get("landscape")
-
-
-class BabyTrackerLatestPhoto(BabyTrackerPhoto):
-    """The newest picture attached to any of the baby's entries (a joy, diaper, bath, activity...), full size."""
-
-    _attr_translation_key = "latest_photo"
-
-    def __init__(self, hass, coordinator, baby_name):
-        """Initialize the image."""
-        self._shown = None
-        super().__init__(hass, coordinator, baby_name)
-        self._attr_unique_id = baby_unique_id(coordinator, baby_name, "latest_photo")
-
-    def _baby_data(self):
-        return ((self.coordinator.data or {}).get("baby_data") or {}).get(self._baby_name) or {}
-
-    def _use_photo_from_data(self):
-        """Take the newest picture from the coordinator's data; the image timestamp moves when it changes."""
-        picture = self._baby_data().get("latest_picture") or {}
-        path = picture.get("path")
-        shown = (picture.get("picture_id"), path) if path else None
-        if shown != self._shown:
-            self._shown = shown
-            self._attr_image_last_updated = dt_util.utcnow() if shown else None
-        self._path = path
-        self._attr_content_type = (mimetypes.guess_type(path)[0] if path else None) or "image/jpeg"
-
-    @property
-    def extra_state_attributes(self):
-        """What the picture is attached to, and the baby's other recent pictures."""
-        data = self._baby_data()
-        picture = data.get("latest_picture") or {}
-        attributes = {key: picture.get(key) for key in ("kind", "time", "note", "object_type", "object_id", "picture_id")}
-        attributes["recent"] = [
-            {key: item.get(key) for key in ("picture_id", "kind", "time")} for item in data.get("pictures") or []]
-        return attributes
+        """Return the picture, downloading it if it's the first request, or None when none."""
+        return await self.coordinator.pictures.async_get(self._file())

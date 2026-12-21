@@ -1,942 +1,503 @@
-# Services for Baby Tracker integration. Names and descriptions are in strings.json.
-# Every service that adds a record takes an optional "time" to date it at; without it, now.
-
-add_diaper:
+log_diaper:
   fields:
-    baby_name:
-      required: false
-      selector:
-        text:
     device_id:
-      required: false
+      required: true
       selector:
         device:
           filter:
             - integration: baby_tracker
-    pee:
-      required: false
+    type:
+      required: true
+      example: wet
       selector:
-        boolean:
-    poo:
-      required: false
-      selector:
-        boolean:
-    note:
-      required: false
-      example: "Unusually soiled"
-      selector:
-        text:
+        select:
+          translation_key: diaper_type
+          options:
+            - wet
+            - dirty
+            - mixed
     time:
       required: false
       selector:
         datetime:
-
-add_nursing:
-  fields:
-    baby_name:
+    note:
       required: false
+      example: Rash cream applied
       selector:
         text:
-    device_id:
+    object_id:
       required: false
+      example: 6F1C2A3E-0000-4000-8000-000000000002
+      selector:
+        text:
+
+log_bottle:
+  fields:
+    device_id:
+      required: true
       selector:
         device:
           filter:
             - integration: baby_tracker
-    left_duration:
-      required: false
-      default: 0
+    kind:
+      required: true
+      example: formula
+      selector:
+        select:
+          translation_key: bottle_kind
+          options:
+            - formula
+            - pumped
+    amount:
+      required: true
+      example: 4
       selector:
         number:
           min: 0
-          max: 120
-          unit_of_measurement: min
-    right_duration:
+          max: 100000
+          step: any
+    unit:
       required: false
-      default: 0
-      selector:
-        number:
-          min: 0
-          max: 120
-          unit_of_measurement: min
-    both_duration:
-      required: false
-      default: 0
-      selector:
-        number:
-          min: 0
-          max: 120
-          unit_of_measurement: min
-    finish_side:
-      required: false
-      default: "Left"
+      example: fl. oz.
       selector:
         select:
           options:
-            - "Left"
-            - "Right"
-            - "Both"
-    note:
-      required: false
-      selector:
-        text:
+            - fl. oz.
+            - mL
     time:
       required: false
       selector:
         datetime:
-
-add_formula:
-  fields:
-    baby_name:
+    note:
       required: false
+      example: Fussy at the end
       selector:
         text:
+    object_id:
+      required: false
+      example: 6F1C2A3E-0000-4000-8000-000000000003
+      selector:
+        text:
+
+log_nursing:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          filter:
+            - integration: baby_tracker
+    left_minutes:
+      required: false
+      example: 10
+      selector:
+        number:
+          min: 0
+          max: 600
+          step: 1
+          unit_of_measurement: min
+    right_minutes:
+      required: false
+      example: 8
+      selector:
+        number:
+          min: 0
+          max: 600
+          step: 1
+          unit_of_measurement: min
+    finish_side:
+      required: false
+      example: right
+      selector:
+        select:
+          translation_key: finish_side
+          options:
+            - left
+            - right
+    end_time:
+      required: false
+      selector:
+        datetime:
+    note:
+      required: false
+      example: Fussy at the end
+      selector:
+        text:
+    object_id:
+      required: false
+      example: 6F1C2A3E-0000-4000-8000-000000000003
+      selector:
+        text:
+
+log_sleep:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          filter:
+            - integration: baby_tracker
+    start:
+      required: true
+      selector:
+        datetime:
+    end:
+      required: true
+      selector:
+        datetime:
+    note:
+      required: false
+      example: Fussy at the end
+      selector:
+        text:
+    object_id:
+      required: false
+      example: 6F1C2A3E-0000-4000-8000-000000000003
+      selector:
+        text:
+
+log_pump:
+  fields:
+    config_entry_id:
+      required: true
+      selector:
+        config_entry:
+          integration: baby_tracker
+    amount:
+      required: false
+      example: 5
+      selector:
+        number:
+          min: 0
+          max: 100000
+          step: any
+    minutes:
+      required: false
+      example: 15
+      selector:
+        number:
+          min: 0
+          max: 240
+          step: 1
+          unit_of_measurement: min
+    left_amount:
+      required: false
+      example: 2
+      selector:
+        number:
+          min: 0
+          max: 100000
+          step: any
+    right_amount:
+      required: false
+      example: 3
+      selector:
+        number:
+          min: 0
+          max: 100000
+          step: any
+    unit:
+      required: false
+      example: fl. oz.
+      selector:
+        select:
+          options:
+            - fl. oz.
+            - mL
+    left_minutes:
+      required: false
+      example: 10
+      selector:
+        number:
+          min: 0
+          max: 600
+          step: 1
+          unit_of_measurement: min
+    right_minutes:
+      required: false
+      example: 12
+      selector:
+        number:
+          min: 0
+          max: 600
+          step: 1
+          unit_of_measurement: min
+    finish_side:
+      required: false
+      example: right
+      selector:
+        select:
+          translation_key: finish_side
+          options:
+            - left
+            - right
+    time:
+      required: false
+      selector:
+        datetime:
+    note:
+      required: false
+      example: Fussy at the end
+      selector:
+        text:
+    object_id:
+      required: false
+      example: 6F1C2A3E-0000-4000-8000-000000000003
+      selector:
+        text:
+
+start_pump:
+  fields:
+    config_entry_id:
+      required: true
+      selector:
+        config_entry:
+          integration: baby_tracker
+
+stop_pump:
+  fields:
+    config_entry_id:
+      required: true
+      selector:
+        config_entry:
+          integration: baby_tracker
+    amount:
+      required: false
+      example: 4.5
+      selector:
+        number:
+          min: 0
+          max: 100000
+          step: any
+    unit:
+      required: false
+      example: fl. oz.
+      selector:
+        select:
+          options:
+            - fl. oz.
+            - mL
+    note:
+      required: false
+      example: Pumped at the office
+      selector:
+        text:
+
+undo:
+  fields:
+    config_entry_id:
+      required: false
+      selector:
+        config_entry:
+          integration: baby_tracker
     device_id:
       required: false
       selector:
         device:
           filter:
             - integration: baby_tracker
-    amount:
-      required: true
-      selector:
-        number:
-          min: 0
-          max: 500
-    is_english_measure:
+    object_id:
       required: false
-      selector:
-        boolean:
-    note:
-      required: false
+      example: 6F1C2A3E-0000-4000-8000-000000000001
       selector:
         text:
-    time:
-      required: false
-      selector:
-        datetime:
 
-add_pumped:
+start_sleep:
   fields:
-    baby_name:
-      required: false
-      selector:
-        text:
     device_id:
-      required: false
+      required: true
       selector:
         device:
           filter:
             - integration: baby_tracker
-    amount:
-      required: true
-      selector:
-        number:
-          min: 0
-          max: 500
-    is_english_measure:
+    start:
       required: false
       selector:
-        boolean:
+        datetime:
     note:
       required: false
+      example: Nap in the crib
       selector:
         text:
-    time:
+    object_id:
+      required: false
+      example: 6F1C2A3E-0000-4000-8000-000000000005
+      selector:
+        text:
+
+stop_sleep:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          filter:
+            - integration: baby_tracker
+    end:
       required: false
       selector:
         datetime:
 
-add_temperature:
+start_nursing:
   fields:
-    baby_name:
+    device_id:
+      required: true
+      selector:
+        device:
+          filter:
+            - integration: baby_tracker
+    side:
+      required: true
+      example: left
+      selector:
+        select:
+          translation_key: finish_side
+          options:
+            - left
+            - right
+
+switch_nursing_side:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          filter:
+            - integration: baby_tracker
+
+stop_nursing:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          filter:
+            - integration: baby_tracker
+    note:
       required: false
+      example: Fell asleep at the end
       selector:
         text:
+
+discard_nursing:
+  fields:
     device_id:
+      required: true
+      selector:
+        device:
+          filter:
+            - integration: baby_tracker
+
+log_medicine:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          filter:
+            - integration: baby_tracker
+    medicine:
+      required: true
+      example: Pain reliever drops
+      selector:
+        text:
+    amount:
       required: false
+      example: 2.5
+      selector:
+        number:
+          min: 0.01
+          max: 1000
+          step: 0.05
+          mode: box
+    time:
+      required: false
+      selector:
+        datetime:
+    note:
+      required: false
+      example: After fever
+      selector:
+        text:
+    object_id:
+      required: false
+      example: 6F1C2A3E-0000-4000-8000-000000000002
+      selector:
+        text:
+
+log_activity:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          filter:
+            - integration: baby_tracker
+    activity:
+      required: true
+      example: Tummy Time
+      selector:
+        text:
+    minutes:
+      required: false
+      example: 10
+      selector:
+        number:
+          min: 0
+          max: 1440
+          step: 1
+          mode: box
+    time:
+      required: false
+      selector:
+        datetime:
+    note:
+      required: false
+      example: On the play mat
+      selector:
+        text:
+    object_id:
+      required: false
+      example: 6F1C2A3E-0000-4000-8000-000000000003
+      selector:
+        text:
+
+log_temperature:
+  fields:
+    device_id:
+      required: true
       selector:
         device:
           filter:
             - integration: baby_tracker
     temperature:
       required: true
+      example: 100.4
       selector:
         number:
           min: 30
-          max: 107
+          max: 113
           step: 0.1
-    is_fahrenheit:
-      required: false
-      selector:
-        boolean:
-    note:
-      required: false
-      selector:
-        text:
-    time:
-      required: false
-      selector:
-        datetime:
-
-log_bath:
-  fields:
-    baby_name:
-      required: false
-      selector:
-        text:
-    device_id:
-      required: false
-      selector:
-        device:
-          filter:
-            - integration: baby_tracker
-    bath_type:
-      required: false
-      selector:
-        select:
-          options:
-            - "Bubble Bath"
-            - "Sponge Bath"
-            - "Shower"
-            - "Washed Hair"
-    note:
-      required: false
-      selector:
-        text:
-    time:
-      required: false
-      selector:
-        datetime:
-
-log_pump:
-  fields:
-    baby_name:
-      required: false
-      selector:
-        text:
-    left_duration:
-      required: false
-      default: 0
-      selector:
-        number:
-          min: 0
-          max: 120
-          unit_of_measurement: min
-    right_duration:
-      required: false
-      default: 0
-      selector:
-        number:
-          min: 0
-          max: 120
-          unit_of_measurement: min
-    left_amount:
-      required: false
-      default: 0
-      selector:
-        number:
-          min: 0
-          max: 500
-          step: 0.1
-    right_amount:
-      required: false
-      default: 0
-      selector:
-        number:
-          min: 0
-          max: 500
-          step: 0.1
-    is_english_scale:
-      required: false
-      selector:
-        boolean:
-    note:
-      required: false
-      selector:
-        text:
-    time:
-      required: false
-      selector:
-        datetime:
-
-log_medicine:
-  fields:
-    baby_name:
-      required: false
-      selector:
-        text:
-    device_id:
-      required: false
-      selector:
-        device:
-          filter:
-            - integration: baby_tracker
-    medicine_name:
-      required: true
-      example: "Vitamin D"
-      selector:
-        text:
-    amount:
-      required: true
-      selector:
-        number:
-          min: 0
-          max: 100
-          step: 0.1
-    create:
-      required: false
-      default: false
-      selector:
-        boolean:
-    note:
-      required: false
-      selector:
-        text:
-    time:
-      required: false
-      selector:
-        datetime:
-
-create_medicine:
-  fields:
-    name:
-      required: true
-      example: "Vitamin D"
-      selector:
-        text:
-    amount:
-      required: false
-      selector:
-        number:
-          min: 0
-          max: 100
-          step: 0.1
+          mode: box
     unit:
       required: false
-      example: "ml"
-      selector:
-        text:
-    interval_hours:
-      required: false
-      selector:
-        number:
-          min: 0
-          max: 48
-          step: 1
-    prescription:
-      required: false
-      selector:
-        boolean:
-
-create_food:
-  fields:
-    name:
-      required: true
-      example: "Mango"
-      selector:
-        text:
-    is_bottle:
-      required: false
-      selector:
-        boolean:
-
-log_growth:
-  fields:
-    baby_name:
-      required: false
-      selector:
-        text:
-    device_id:
-      required: false
-      selector:
-        device:
-          filter:
-            - integration: baby_tracker
-    weight:
-      required: false
-      default: 0
-      selector:
-        number:
-          min: 0
-          max: 100
-          step: 0.1
-    length:
-      required: false
-      default: 0
-      selector:
-        number:
-          min: 0
-          max: 100
-          step: 0.1
-    head:
-      required: false
-      default: 0
-      selector:
-        number:
-          min: 0
-          max: 100
-          step: 0.1
-    is_english_weight_scale:
-      required: false
-      selector:
-        boolean:
-    is_english_length_scale:
-      required: false
-      selector:
-        boolean:
-    note:
-      required: false
-      selector:
-        text:
-    time:
-      required: false
-      selector:
-        datetime:
-
-log_milestone:
-  fields:
-    baby_name:
-      required: false
-      selector:
-        text:
-    device_id:
-      required: false
-      selector:
-        device:
-          filter:
-            - integration: baby_tracker
-    milestone_name:
-      required: true
-      example: "First smile"
-      selector:
-        text:
-    note:
-      required: false
-      selector:
-        text:
-    time:
-      required: false
-      selector:
-        datetime:
-
-log_doctor_visit:
-  fields:
-    baby_name:
-      required: false
-      selector:
-        text:
-    device_id:
-      required: false
-      selector:
-        device:
-          filter:
-            - integration: baby_tracker
-    is_appointment:
-      required: false
-      default: true
-      selector:
-        boolean:
-    visit_type:
-      required: false
-      default: 0
-      selector:
-        number:
-          min: 0
-          max: 10
-    note:
-      required: false
-      selector:
-        text:
-    doctor_note:
-      required: false
-      selector:
-        text:
-    symptom:
-      required: false
-      selector:
-        text:
-    time:
-      required: false
-      selector:
-        datetime:
-
-log_vaccine:
-  fields:
-    baby_name:
-      required: false
-      selector:
-        text:
-    device_id:
-      required: false
-      selector:
-        device:
-          filter:
-            - integration: baby_tracker
-    vaccine_name:
-      required: true
-      example: "DTaP"
-      selector:
-        text:
-    note:
-      required: false
-      selector:
-        text:
-    time:
-      required: false
-      selector:
-        datetime:
-
-log_sleep:
-  fields:
-    baby_name:
-      required: false
-      selector:
-        text:
-    device_id:
-      required: false
-      selector:
-        device:
-          filter:
-            - integration: baby_tracker
-    is_start:
-      required: true
-      selector:
-        boolean:
-    note:
-      required: false
-      selector:
-        text:
-    time:
-      required: false
-      selector:
-        datetime:
-
-log_activity:
-  fields:
-    baby_name:
-      required: false
-      selector:
-        text:
-    device_id:
-      required: false
-      selector:
-        device:
-          filter:
-            - integration: baby_tracker
-    activity_name:
-      required: false
-      default: "Tummy Time"
-      example: "Tummy Time"
-      selector:
-        text:
-    duration:
-      required: true
-      selector:
-        number:
-          min: 0
-          max: 720
-          unit_of_measurement: min
-    note:
-      required: false
-      selector:
-        text:
-    time:
-      required: false
-      selector:
-        datetime:
-
-add_solids:
-  fields:
-    baby_name:
-      required: false
-      selector:
-        text:
-    device_id:
-      required: false
-      selector:
-        device:
-          filter:
-            - integration: baby_tracker
-    food_name:
-      required: true
-      example: "Banana"
-      selector:
-        text:
-    amount:
-      required: true
-      selector:
-        number:
-          min: 0
-          max: 1000
-          step: 0.5
-    unit:
-      required: false
-      example: "tbsp"
-      selector:
-        text:
-    is_english_measure:
-      required: false
-      selector:
-        boolean:
-    create:
-      required: false
-      default: false
-      selector:
-        boolean:
-    note:
-      required: false
-      selector:
-        text:
-    time:
-      required: false
-      selector:
-        datetime:
-
-undo_last:
-  fields:
-    baby_name:
-      required: false
-      selector:
-        text:
-    device_id:
-      required: false
-      selector:
-        device:
-          filter:
-            - integration: baby_tracker
-    within_hours:
-      required: false
-      default: 24
-      selector:
-        number:
-          min: 0.5
-          max: 720
-          step: 0.5
-          unit_of_measurement: h
-
-delete_record:
-  fields:
-    baby_name:
-      required: false
-      selector:
-        text:
-    device_id:
-      required: false
-      selector:
-        device:
-          filter:
-            - integration: baby_tracker
-    object_type:
-      required: true
-      example: "Diaper"
+      example: °F
       selector:
         select:
           options:
-            - "Diaper"
-            - "Nursing"
-            - "Formula"
-            - "Pumped"
-            - "OtherFeed"
-            - "Sleep"
-            - "Temperature"
-            - "Medication"
-            - "Bath"
-            - "Growth"
-            - "Milestone"
-            - "Vaccine"
-            - "OtherActivity"
-            - "Joy"
-            - "Journal"
-            - "DoctorVisit"
+            - °F
+            - °C
+    time:
+      required: false
+      selector:
+        datetime:
+    note:
+      required: false
+      example: Under the arm
+      selector:
+        text:
     object_id:
-      required: true
-      selector:
-        text:
-
-log_joy:
-  fields:
-    baby_name:
       required: false
-      selector:
-        text:
-    device_id:
-      required: false
-      selector:
-        device:
-          filter:
-            - integration: baby_tracker
-    note:
-      required: false
-      example: "First smile"
-      selector:
-        text:
-    time:
-      required: false
-      selector:
-        datetime:
-    photo:
-      required: false
-      example: "/config/baby_tracker/snapshots/first-smile.jpg"
-      selector:
-        text:
-    image_entity:
-      required: false
-      selector:
-        entity:
-          filter:
-            - domain: image
-    camera_entity:
-      required: false
-      selector:
-        entity:
-          filter:
-            - domain: camera
-
-attach_photo:
-  fields:
-    baby_name:
-      required: false
-      selector:
-        text:
-    device_id:
-      required: false
-      selector:
-        device:
-          filter:
-            - integration: baby_tracker
-    object_type:
-      required: true
-      example: "Diaper"
-      selector:
-        select:
-          options:
-            - "Diaper"
-            - "Nursing"
-            - "Formula"
-            - "Pumped"
-            - "OtherFeed"
-            - "Sleep"
-            - "Temperature"
-            - "Medication"
-            - "Bath"
-            - "Growth"
-            - "Milestone"
-            - "Vaccine"
-            - "OtherActivity"
-            - "Joy"
-            - "Journal"
-    object_id:
-      required: true
-      selector:
-        text:
-    photo:
-      required: false
-      example: "/config/baby_tracker/snapshots/first-smile.jpg"
-      selector:
-        text:
-    image_entity:
-      required: false
-      selector:
-        entity:
-          filter:
-            - domain: image
-    camera_entity:
-      required: false
-      selector:
-        entity:
-          filter:
-            - domain: camera
-
-list_babies:
-  fields: {}
-
-sync:
-  fields: {}
-
-force_resync:
-  fields: {}
-
-# Quick action services for common bottle sizes
-add_4oz_bottle:
-  fields:
-    baby_name:
-      required: false
-      selector:
-        text:
-    device_id:
-      required: false
-      selector:
-        device:
-          filter:
-            - integration: baby_tracker
-    note:
-      required: false
-      selector:
-        text:
-    time:
-      required: false
-      selector:
-        datetime:
-
-add_6oz_bottle:
-  fields:
-    baby_name:
-      required: false
-      selector:
-        text:
-    device_id:
-      required: false
-      selector:
-        device:
-          filter:
-            - integration: baby_tracker
-    note:
-      required: false
-      selector:
-        text:
-    time:
-      required: false
-      selector:
-        datetime:
-
-add_8oz_bottle:
-  fields:
-    baby_name:
-      required: false
-      selector:
-        text:
-    device_id:
-      required: false
-      selector:
-        device:
-          filter:
-            - integration: baby_tracker
-    note:
-      required: false
-      selector:
-        text:
-    time:
-      required: false
-      selector:
-        datetime:
-
-add_small_bottle:
-  fields:
-    baby_name:
-      required: false
-      selector:
-        text:
-    device_id:
-      required: false
-      selector:
-        device:
-          filter:
-            - integration: baby_tracker
-    note:
-      required: false
-      selector:
-        text:
-    time:
-      required: false
-      selector:
-        datetime:
-
-add_medium_bottle:
-  fields:
-    baby_name:
-      required: false
-      selector:
-        text:
-    device_id:
-      required: false
-      selector:
-        device:
-          filter:
-            - integration: baby_tracker
-    note:
-      required: false
-      selector:
-        text:
-    time:
-      required: false
-      selector:
-        datetime:
-
-add_large_bottle:
-  fields:
-    baby_name:
-      required: false
-      selector:
-        text:
-    device_id:
-      required: false
-      selector:
-        device:
-          filter:
-            - integration: baby_tracker
-    note:
-      required: false
-      selector:
-        text:
-    time:
-      required: false
-      selector:
-        datetime:
-
-add_xlarge_bottle:
-  fields:
-    baby_name:
-      required: false
-      selector:
-        text:
-    device_id:
-      required: false
-      selector:
-        device:
-          filter:
-            - integration: baby_tracker
-    note:
-      required: false
-      selector:
-        text:
-    time:
-      required: false
-      selector:
-        datetime:
-
-dismiss_alert:
-  fields:
-    entity_id:
-      required: false
-      selector:
-        entity:
-          filter:
-            - domain: binary_sensor
-              integration: baby_tracker
-    baby_name:
-      required: false
-      selector:
-        text:
-    alert_type:
-      required: false
-      selector:
-        select:
-          options:
-            - "feeding_overdue"
-            - "no_poop"
-            - "low_wet_diapers"
-            - "fever"
-            - "long_sleep"
-            - "intake_low"
-            - "feed_due"
-            - "wake_to_feed"
-            - "sleep_due"
-            - "wake_overdue"
-
-dismiss_all_alerts:
-  fields:
-    baby_name:
-      required: false
+      example: 6F1C2A3E-0000-4000-8000-000000000004
       selector:
         text:

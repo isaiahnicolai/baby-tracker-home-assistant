@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Install Home Assistant, the test harness and this repo's client package
+# Install Home Assistant, the test harness and the test tools
 set -e
 cd "$(dirname "$0")/.."
 python3 -m pip install --upgrade pip

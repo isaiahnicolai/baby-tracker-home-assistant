@@ -1,155 +1,290 @@
-"""
-Shared fixtures for the client tests.
+"""Fixtures for Baby Tracker (Nighp) tests.
 
-`app_db` is a database with the Baby Tracker app's real schema
-(fixtures/app_schema.sql, no data) holding two babies. `server` stands in
-for prodapp.babytrackers.com so nothing touches the network.
+The library's client is faked at its public interface by ``FakeServer`` (see ``fake_server.py``).
+The real sync engine runs on top of the fake, so the tests exercise the real merging of logs.
 """
-import json
-import pathlib
-import sqlite3
+
+from collections.abc import Generator, Iterator
+from datetime import timedelta  # Core PR 2
+from typing import Any
+from unittest.mock import AsyncMock, patch
 
 import pytest
-import requests
+from freezegun.api import FrozenDateTimeFactory  # Core PR 2
+from homeassistant.config_entries import ConfigEntryState  # Core PR 5
+from homeassistant.const import CONF_EMAIL, CONF_PASSWORD
+from homeassistant.core import HomeAssistant
+from pytest_homeassistant_custom_component.common import (
+    MockConfigEntry,
+)
 
-from helpers import EMAIL, AVA, IPHONE, MILESTONE, OURS, TWIN, VACCINE, b64, unb64  # noqa: F401
+from custom_components.baby_tracker.const import CONF_DEVICE_UUID, DOMAIN
 
-SCHEMA = pathlib.Path(__file__).parent / "fixtures" / "app_schema.sql"
+from . import (
+    BABY_ONE,  # Core PR 7
+    BABY_THREE,
+    BABY_TWO,
+    EMAIL,
+    EMAIL_TWO,
+    ENTRY_ID,
+    OWN_DEVICE,
+    OWN_DEVICE_TWO,  # Core PR 5
+    PASSWORD,
+    setup_integration,
+)
+from .factories import (
+    DEVICE_A,
+    DEVICE_B,
+    at,
+    volume,
+)
+from .fake_server import FakeClient, FakeServer
+from .helpers import LOCAL_NOW  # Core PR 2
 
 
-class Response:
-    def __init__(self, status, body=None, content=None):
-        self.status_code = status
-        self._body = body
-        self.text = json.dumps(body) if body is not None else ""
-        self.content = content if content is not None else self.text.encode()
-        self.headers = {}
+# HACS-only: core's tests run in core's environment, where the recorder fixtures work as they are
+@pytest.fixture
+def recorder_db_url() -> str:
+    """An in-memory database for the recorder.
 
-    def json(self):
-        return self._body
-
-    def raise_for_status(self):
-        if self.status_code >= 400:
-            raise requests.HTTPError(str(self.status_code))
+    The plugin's own fixture refuses to run once ``hass`` exists, and this suite's autouse
+    fixtures create ``hass`` first. The in-memory URL is what it would return anyway.
+    """
+    return "sqlite://"
 
 
-class FakeServer:
-    """The sync server: devices, per-device transaction logs, and uploads."""
+# HACS-only: see recorder_db_url
+@pytest.fixture(autouse=True)
+def recorder_annotations(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Make the recorder's annotations resolvable on Python 3.14.
 
-    def __init__(self):
-        self.online = True
-        self.devices = {OURS: 7, IPHONE: 0}  # server already holds 7 of our transactions
-        self.logs = {}                       # device -> [{SyncID, OPCode, Transaction}]
-        self.uploads = []
-        self.requests = []
-        self.expire_session_once = False
-        self.reject_login = False
-        self.account_id = 1
-        self.pictures = {}                   # file name -> bytes served by /account/picture/<name>
-        self.picture_uploads = []            # (headers, body) of each POST /account/picture
-        self.seed = b""                      # the zip served by /account/seed
+    Core imports ``Recorder`` and ``Session`` in these modules only for type checking, and the
+    plugin inspects their signatures when it patches them. Python 3.14 evaluates annotations
+    lazily, so the missing names raise a ``NameError`` unless they are defined.
+    """
+    from homeassistant.components.recorder import Recorder
+    from homeassistant.components.recorder import migration as recorder_migration
+    from homeassistant.helpers import recorder as recorder_helpers
+    from sqlalchemy.orm import Session
 
-    def post_session(self, session, url, headers=None, json=None, timeout=None):
-        assert timeout, "login must use a timeout"
-        if self.reject_login:
-            return Response(401, {})
-        session.cookies.set("PHPSESSID", "session")
-        self.devices.setdefault(json["Device"]["DeviceUUID"], 0)
-        return Response(200, {"AccountID": self.account_id})
+    monkeypatch.setattr(recorder_migration, "Recorder", Recorder, raising=False)
+    monkeypatch.setattr(recorder_migration, "Session", Session, raising=False)
+    monkeypatch.setattr(recorder_helpers, "Session", Session, raising=False)
 
-    def request(self, session, method, url, timeout=None, **kwargs):
-        assert timeout, f"{method} {url} must use a timeout"
-        path = url.split(".com", 1)[1]
-        self.requests.append((method, path))
-        if not self.online:
-            raise requests.ConnectionError("offline")
-        if self.expire_session_once:
-            self.expire_session_once = False
-            return Response(401, {})
-        if method == "DELETE" and path == "/session":
-            return Response(200, {})
-        if method == "GET" and path == "/account/seed":
-            return Response(200, content=self.seed)
-        if method == "GET" and path.startswith("/account/picture/"):
-            data = self.pictures.get(path.split("/account/picture/", 1)[1])
-            return Response(404, {}) if data is None else Response(200, content=data)
-        if method == "POST" and path == "/account/picture":
-            self.picture_uploads.append((kwargs.get("headers", {}), kwargs["data"]))
-            return Response(201, {})
-        if path == "/account/device":
-            return Response(200, [{"DeviceUUID": d, "LastSyncID": n} for d, n in self.devices.items()])
-        if method == "POST" and path == "/account/transaction":
-            body = kwargs["json"]
-            self.uploads.append({**body, "record": unb64(body["Transaction"])})
-            self.devices[OURS] = body["SyncID"]
-            return Response(201, {})
-        if method == "GET" and path.startswith("/account/transaction/"):
-            _, _, _, device, start = path.split("/")
-            items = [t for t in self.logs.get(device, []) if t["SyncID"] > int(start)]
-            return Response(200, items[:500])
-        raise AssertionError(f"unexpected request {method} {path}")
 
-    def publish(self, device, records, op=0, start=None):
-        """Add records to a device's log on the server."""
-        log = self.logs.setdefault(device, [])
-        sync_id = start or (log[-1]["SyncID"] + 1 if log else 1)
-        for record in records:
-            log.append({"SyncID": sync_id, "OPCode": op, "Transaction": b64(record)})
-            sync_id += 1
-        self.devices[device] = log[-1]["SyncID"]
+# HACS-only: core's own tests conftest provides this fixture
+@pytest.fixture
+def entity_registry_enabled_by_default() -> Iterator[None]:
+    """Enable every entity in the registry, including the ones that start disabled."""
+    with patch(
+        "homeassistant.helpers.entity.Entity.entity_registry_enabled_default", return_value=True
+    ):
+        yield
+
+
+# HACS-only: core's tests load core's integrations
+@pytest.fixture(autouse=True)
+def auto_enable_custom_integrations(enable_custom_integrations: None) -> Iterator[None]:
+    """Load custom_components/ in every test."""
+    yield
 
 
 @pytest.fixture
-def server(monkeypatch):
-    fake = FakeServer()
-    monkeypatch.setattr(requests.Session, "post", lambda s, url, **kw: fake.post_session(s, url, **kw))
-    monkeypatch.setattr(requests.Session, "request", lambda s, method, url, **kw: fake.request(s, method, url, **kw))
-    return fake
+def mock_setup_entry() -> Generator[AsyncMock]:
+    """Override async_setup_entry, so a config flow test doesn't set the integration up."""
+    with patch(
+        "custom_components.baby_tracker.async_setup_entry",
+        return_value=True,  # Core: return_value=None,
+    ) as mock_setup_entry:
+        yield mock_setup_entry
 
 
 @pytest.fixture
-def app_db(tmp_path):
-    path = tmp_path / "baby_tracker.db"
-    conn = sqlite3.connect(path)
-    conn.executescript(SCHEMA.read_text(encoding="utf-8"))
-    conn.executemany(
-        "INSERT INTO Baby (ID, Timestamp, Name, DOB, DueDay, Gender, Picture) VALUES (?, 1.7e9, ?, 1.7e9, 1.7e9, 0, '')",
-        [(AVA, "Ava"), (TWIN, "Ann Marie")],
+def server() -> FakeServer:
+    """A fake sync service with one phone that has logged for two babies."""
+    server = FakeServer()
+    server.names[DEVICE_A] = "Test Phone"
+    server.add_record(
+        DEVICE_A,
+        "Diaper",
+        "D0000000-0000-4000-8000-000000000001",
+        when=at(0),
+        status=0,
     )
-    conn.execute("INSERT INTO MilestoneSelection (ID, Timestamp, Name, Description, ForAge) VALUES (?, 0, 'First smile', '', 2)", (MILESTONE,))
-    conn.execute("INSERT INTO VaccineSelection (ID, Timestamp, Name, Description, ForAge) VALUES (?, 0, 'HepB', '', 0)", (VACCINE,))
-    # A seed download carries the seeding device's upload counter
-    conn.execute("INSERT INTO sqlite_sequence (name, seq) VALUES ('TransactionLog', 43)")
-    conn.commit()
-    conn.close()
-    return path
+    server.add_record(
+        DEVICE_A,
+        "Diaper",
+        "D0000000-0000-4000-8000-000000000002",
+        when=at(10),
+        baby=BABY_TWO,
+        status=1,
+    )
+    return server
 
 
 @pytest.fixture
-def query(app_db):
-    def run(sql, params=()):
-        conn = sqlite3.connect(app_db)
-        try:
-            return conn.execute(sql, params).fetchall()
-        finally:
-            conn.close()
-    return run
+def second_server() -> FakeServer:
+    """A second account's service, with one phone that has logged for a third baby."""
+    server = FakeServer()
+    server.names[DEVICE_B] = "Other Phone"
+    server.add_record(
+        DEVICE_B,
+        "Diaper",
+        "D0000000-0000-4000-8000-0000000000B1",
+        when=at(3),
+        baby=BABY_THREE,
+        status=2,
+    )
+    return server
+
+
+@pytest.fixture(autouse=True)
+def mock_baby_tracker_client(server: FakeServer, second_server: FakeServer) -> Iterator[FakeServer]:
+    """Replace the library's client everywhere the integration builds one.
+
+    It is autouse so that no test can reach the real service by accident.
+    """
+
+    def factory(email: str, *args: Any, **kwargs: Any) -> FakeClient:
+        # The second account signs in to its own service, every other one to the first.
+        return FakeClient(second_server if email == EMAIL_TWO else server, email, *args, **kwargs)
+
+    with (
+        patch("custom_components.baby_tracker.BabyTrackerClient", factory),
+        patch("custom_components.baby_tracker.config_flow.BabyTrackerClient", factory),
+    ):
+        yield server
 
 
 @pytest.fixture
-def tracker(app_db, server):
-    from babytracker_client import BabyTracker
-
-    tracker = BabyTracker(db_path=str(app_db), time_zone="America/Chicago")
-    assert tracker.authenticate(EMAIL, "pw", OURS)["status"] == "success"
-    return tracker
+def mock_config_entry() -> MockConfigEntry:
+    """The default entry: one account, with its unique ID set."""
+    return MockConfigEntry(
+        domain=DOMAIN,
+        title=EMAIL,
+        unique_id=EMAIL,
+        entry_id=ENTRY_ID,  # fixed, because the account sensor's unique ID is built from it
+        data={
+            CONF_EMAIL: EMAIL,
+            CONF_PASSWORD: PASSWORD,
+            CONF_DEVICE_UUID: OWN_DEVICE,
+        },
+    )
 
 
 @pytest.fixture
-def apply(tracker):
-    """Merge one record (as another device's transaction) into the database."""
-    def run(record, op=0):
-        result = tracker.api.transaction_handler.merge({"SyncID": 1, "OPCode": op, "Transaction": b64(record)})
-        assert result != "error", record
-        return result
-    return run
+async def init_integration(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry
+) -> MockConfigEntry:
+    """Set the default entry up. Tests check the resulting state."""
+    await setup_integration(hass, mock_config_entry)
+    return mock_config_entry
+
+
+# Core PR 5
+@pytest.fixture
+async def second_entry(hass: HomeAssistant, init_integration: MockConfigEntry) -> MockConfigEntry:
+    """A second account, set up next to the default one."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title=EMAIL_TWO,
+        unique_id=EMAIL_TWO,
+        data={CONF_EMAIL: EMAIL_TWO, CONF_PASSWORD: PASSWORD, CONF_DEVICE_UUID: OWN_DEVICE_TWO},
+    )
+    await setup_integration(hass, entry)
+    assert entry.state is ConfigEntryState.LOADED
+    return entry
+
+
+@pytest.fixture
+def populated_server(server: FakeServer) -> FakeServer:
+    """The default server plus every kind of record a baby's entities read.
+
+    Baby one has a feed of each kind, a sleep, and a pump (which belongs to the account). Baby two
+    has a sleep still running. All of it falls on the same local day as ``at(180)``.
+    """
+    server.add_record(
+        DEVICE_A, "Formula", "F0000000-0000-4000-8000-000000000001", when=at(20), amount=volume(4)
+    )
+    server.add_record(
+        DEVICE_A,
+        "Nursing",
+        "F0000000-0000-4000-8000-000000000002",
+        when=at(40),
+        leftDuration=7,
+        rightDuration=12,
+        bothDuration=0,
+        finishSide=1,
+        note="invented note",
+    )
+    server.add_record(
+        DEVICE_A,
+        "Pumped",
+        "F0000000-0000-4000-8000-000000000003",
+        when=at(60),
+        amount=volume(90, english=False),
+    )
+    server.add_record(
+        DEVICE_A,
+        "Sleep",
+        "F0000000-0000-4000-8000-000000000004",
+        when=at(90),
+        duration=45,
+        note="invented nap",
+    )
+    server.add_record(
+        DEVICE_A,
+        "Sleep",
+        "F0000000-0000-4000-8000-000000000005",
+        when=at(120),
+        baby=BABY_TWO,
+        duration=0,
+    )
+    server.add_pump(  # Core PR 5
+        DEVICE_A, "F0000000-0000-4000-8000-000000000006", when=at(150), amount=volume(5)
+    )
+    return server
+
+
+# Core PR 2
+@pytest.fixture
+async def clock(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> FrozenDateTimeFactory:
+    """Eastern time, frozen at the default "now"."""
+    await hass.config.async_set_time_zone("America/New_York")
+    freezer.move_to(LOCAL_NOW)
+    return freezer
+
+
+# Core PR 7
+@pytest.fixture
+def empty(server: FakeServer) -> FakeServer:
+    """The fake service with no records: each test adds exactly what it needs."""
+    server.logs.clear()
+    server.names.clear()
+    server.names[DEVICE_A] = "Test Phone"
+    server.add_payload(DEVICE_A, BABY_ONE)
+    server.add_payload(DEVICE_A, BABY_TWO)
+    return server
+
+
+# Core PR 2
+@pytest.fixture
+def entry(
+    hass: HomeAssistant, clock: FrozenDateTimeFactory, monkeypatch: pytest.MonkeyPatch
+) -> MockConfigEntry:
+    # A day-long interval, so a sync can never be what moves a count at midnight.
+    monkeypatch.setattr(
+        "custom_components.baby_tracker.coordinator.SCAN_INTERVAL", timedelta(days=1)
+    )
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title=EMAIL,
+        unique_id=EMAIL,
+        data={
+            CONF_EMAIL: EMAIL,
+            CONF_PASSWORD: PASSWORD,
+            CONF_DEVICE_UUID: "EEEEEEEE-0000-4000-8000-0000000000EE",
+        },
+    )
+    entry.add_to_hass(hass)
+    return entry
