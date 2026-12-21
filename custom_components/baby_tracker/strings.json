@@ -963,6 +963,14 @@
         "end_minutes_ago": {
           "name": "End (minutes ago)",
           "description": "When the sleep ends (0 = now)."
+        },
+        "start": {
+          "name": "Start",
+          "description": "Or the exact start, a date and time (wins over minutes ago)."
+        },
+        "end": {
+          "name": "End",
+          "description": "Or the exact end, a date and time (wins over minutes ago)."
         }
       }
     },

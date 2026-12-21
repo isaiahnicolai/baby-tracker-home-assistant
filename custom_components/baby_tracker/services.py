@@ -133,6 +133,10 @@ CHECK_SLEEP_SCHEMA = vol.Schema({
     # minutes ago, as the card and the scripts send times (0 = now)
     vol.Optional("start_minutes_ago"): vol.All(vol.Coerce(float), vol.Range(min=0, max=1440)),
     vol.Optional("end_minutes_ago"): vol.All(vol.Coerce(float), vol.Range(min=0, max=1440)),
+    # or the exact moments (a date and time; with a zone, else HA's): what the scripts will write, to the second,
+    # so a re-check does not drift a few seconds past the entry a suggestion stopped at. They win over minutes ago.
+    vol.Optional("start"): cv.datetime,
+    vol.Optional("end"): cv.datetime,
 })
 
 END_SLEEP_SCHEMA = vol.Schema({
@@ -1127,9 +1131,13 @@ async def async_register_services(hass: HomeAssistant):
         name = coordinator.baby_name_for(baby_id) or "The baby"
         tl = await hass.async_add_executor_job(coordinator.baby_tracker.db.get_sleep_timeline, baby_id)
         now = tl["now"]
-        at = lambda key: None if data.get(key) is None else now - data[key] * 60  # noqa: E731
+        def at(key):
+            if data.get(key) is not None:
+                return dt_util.as_utc(data[key]).timestamp()
+            ago = data.get(f"{key}_minutes_ago")
+            return None if ago is None else now - ago * 60
         action = data["action"]
-        start, end = at("start_minutes_ago"), at("end_minutes_ago")
+        start, end = at("start"), at("end")
         if action in ("start", "care") and start is None:
             start = now
         if action in ("stop", "restart", "end") and end is None:

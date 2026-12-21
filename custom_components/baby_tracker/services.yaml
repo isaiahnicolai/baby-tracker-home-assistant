@@ -528,6 +528,14 @@ check_sleep:
           min: 0
           max: 1440
           step: any
+    start:
+      required: false
+      selector:
+        datetime:
+    end:
+      required: false
+      selector:
+        datetime:
 
 end_sleep:
   fields:
