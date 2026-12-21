@@ -358,3 +358,20 @@ def test_stop_sleep_ends_only_the_newest_sleep_never_an_older_forgotten_one(trac
     assert stop["status"] == "error" and "No sleep is running" in stop["message"]
     assert len(server.uploads) == uploads
     assert query("SELECT Duration FROM Sleep WHERE ID=?", (forgotten,)) == [(0,)]
+
+
+def test_stopping_a_sleep_keeps_the_note_it_was_started_with(tracker, server, query):
+    """Found live 2026-12-20: Stop replaced the sleep's note ("HA · epipen") with the stop's ("HA · audit test").
+    The app keeps a sleep's note when it ends; a note given with the stop goes on a new line after it."""
+    import time
+    assert tracker.log_sleep_event(AVA, is_start=True, time=_ago(minutes=30), note="HA · epipen\nteething")["status"] == "success"
+    oid = server.uploads[-1]["record"]["objectID"]
+    time.sleep(1.1)
+    assert tracker.log_sleep_event(AVA, is_start=False, note="HA · dayja")["status"] == "success"
+    assert server.uploads[-1]["record"]["note"] == "HA · epipen\nteething\nHA · dayja"
+    assert query("SELECT Note FROM Sleep WHERE ID=?", (oid,)) == [("HA · epipen\nteething\nHA · dayja",)]
+
+    assert tracker.log_sleep_event(AVA, is_start=True, time=_ago(minutes=20), note="HA · epipen")["status"] == "success"
+    time.sleep(1.1)
+    assert tracker.log_sleep_event(AVA, is_start=False)["status"] == "success"            # no note: the start's stays
+    assert server.uploads[-1]["record"]["note"] == "HA · epipen"

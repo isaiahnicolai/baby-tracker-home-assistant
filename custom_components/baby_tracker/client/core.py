@@ -1736,7 +1736,7 @@ class BabyTracker:
                 conn = sqlite3.connect(self.db_path)
                 try:
                     newest = conn.execute('''
-                        SELECT ID, Time, Duration FROM Sleep
+                        SELECT ID, Time, Duration, Note FROM Sleep
                         WHERE BabyID = ? AND Time >= ?
                         ORDER BY Time DESC, ID DESC
                         LIMIT 1
@@ -1763,6 +1763,10 @@ class BabyTracker:
 
                     # UPDATE the existing sleep record (don't create a new one)
                     start_time_str = datetime.fromtimestamp(start_time, timezone.utc).strftime("%Y-%m-%d %H:%M:%S +0000")
+                    # the sleep keeps the note it was started with (as the app keeps it); a note given with the
+                    # stop goes on a new line after it (found 2026-12-20: the stop's note replaced the start's)
+                    kept = (newest[3] or "").strip()
+                    note = kept if not note or note.strip() in kept.split("\n") else (f"{kept}\n{note}" if kept else note)
                     response = self.api.update_sleep(
                         baby_id=baby_id,
                         object_id=sleep_object_id,
