@@ -6,8 +6,26 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **`check_sleep` service**: checks a sleep action (start, stop, a nap that is
+  already over, restart, ending a sleep left open, or a diaper or feed during a
+  nap) against the baby's other entries and returns what clashes and what would
+  fit instead. It writes nothing, so scripts and cards can ask before writing.
+- **`end_sleep` service**: ends one particular sleep, such as one left open by
+  mistake.
+- **`log_sleep` takes `duration`** with a start `time`, to write a nap that is
+  already over as one finished record.
+
 ### Fixed
 
+- **A start or a nap inside a sleep that is still open is refused**, with a
+  message that says to end that sleep instead, and no time more than a minute
+  in the future is accepted.
+- **Stop ends only the newest sleep**, not an older one left open by mistake,
+  and **keeps the note the sleep was started with**.
+- **A stop is stored at or before the time asked**: whole minutes up to the
+  wake-up, sent as a whole number (it was the nearest minute, up to 30 s late).
 - **Writes see what other devices just did.** The integration now syncs
   before each write, unless a sync finished a few seconds ago. Ending a sleep
   that a phone started a moment ago no longer fails with "No active sleep
