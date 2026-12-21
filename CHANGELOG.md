@@ -4,6 +4,17 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- **The default update interval is 5 minutes (it was 15).** Entries made on a
+  phone reach Home Assistant sooner, and a write made from Home Assistant has
+  less to catch up on first. Existing entries keep the interval they were set
+  up with. The server is asked once per interval, so this is three times as
+  many requests as before; set the interval back in the integration's options
+  if you prefer fewer.
+
 ## [1.0.3] - 2026-11-10
 
 ### Fixed
