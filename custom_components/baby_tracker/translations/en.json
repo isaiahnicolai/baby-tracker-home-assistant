@@ -790,6 +790,9 @@
     "no_usual_dose": {
       "message": "This medicine has no usual dose, so give an amount."
     },
+    "entry_in_use": {
+      "message": "That entry can't be deleted while records still use it."
+    },
     "not_a_sleep": {
       "message": "That record isn't a sleep, so it has no timer to stop."
     },

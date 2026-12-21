@@ -442,14 +442,29 @@ def test_the_quality_scale_marks_the_gold_rules_built_in_this_ticket(rule: str) 
 def test_the_manifest_names_the_integration() -> None:
     manifest = _load(INTEGRATION / "manifest.json")
     assert manifest["domain"] == "baby_tracker"
-    assert manifest["name"] == "Baby Tracker (Nighp)"
+    assert manifest["name"] == "Baby Tracker"
     assert manifest["config_flow"] is True
     assert manifest["iot_class"] == "cloud_polling"
 
 
-def test_the_manifest_requires_the_library_version_the_environment_imports() -> None:
+# Until pybabytracker publishes a release with the edit, delete and pick-list work merged on
+# 2026-12-01, the manifest pins an upstream commit instead of a PyPI version.
+LIBRARY_COMMIT_PIN = re.compile(
+    r"pybabytracker @ git\+https://github\.com/wtadler/pybabytracker@[0-9a-f]{7,40}"
+)
+
+
+def _library_requirement() -> str:
     requirements = _load(INTEGRATION / "manifest.json")["requirements"]
-    assert requirements == [f"pybabytracker=={pybabytracker.__version__}"]
+    assert len(requirements) == 1
+    return str(requirements[0])
+
+
+def test_the_manifest_requires_the_library_version_the_environment_imports() -> None:
+    requirement = _library_requirement()
+    assert requirement == f"pybabytracker=={pybabytracker.__version__}" or (
+        LIBRARY_COMMIT_PIN.fullmatch(requirement)
+    )
 
 
 def test_the_manifest_names_the_librarys_logger() -> None:
@@ -458,11 +473,11 @@ def test_the_manifest_names_the_librarys_logger() -> None:
 
 def test_the_test_requirements_pin_the_same_library_version() -> None:
     lines = (ROOT / "requirements_test.txt").read_text().splitlines()
-    assert f"pybabytracker=={pybabytracker.__version__}" in lines
+    assert _library_requirement() in lines
 
 
 def test_hacs_json_is_present() -> None:
-    assert _load(ROOT / "hacs.json")["name"] == "Baby Tracker (Nighp)"
+    assert _load(ROOT / "hacs.json")["name"] == "Baby Tracker"
 
 
 # Every key the Marketplace and HACS document for hacs.json (marketplace/reference/hacs-json).
@@ -499,7 +514,7 @@ def test_the_readme_offers_the_install_and_setup_links() -> None:
     readme = (ROOT / "README.md").read_text()
     assert (
         "https://my.home-assistant.io/redirect/hacs_repository/"
-        "?owner=wtadler&repository=ha-baby-tracker&category=integration"
+        "?owner=isaiahnicolai&repository=baby-tracker-home-assistant&category=integration"
     ) in readme
     assert (
         "https://my.home-assistant.io/redirect/config_flow_start/?domain=baby_tracker"

@@ -1,4 +1,4 @@
-"""Fixtures for Baby Tracker (Nighp) tests.
+"""Fixtures for Baby Tracker tests.
 
 The library's client is faked at its public interface by ``FakeServer`` (see ``fake_server.py``).
 The real sync engine runs on top of the fake, so the tests exercise the real merging of logs.

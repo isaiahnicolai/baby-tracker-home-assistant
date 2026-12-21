@@ -37,6 +37,7 @@ from pybabytracker import (
     BabyTrackerClient,
     BabyTrackerError,
     EndBeforeStartError,
+    EntryInUseError,
     InvalidAmountError,
     InvalidSelectionNameError,  # Core PR 26
     Measurement,  # Core PR 29
@@ -112,6 +113,9 @@ VALIDATION_KEYS: dict[type[ValidationError], str] = {
     InvalidSelectionNameError: "invalid_selection_name",  # Core PR 26
     AmbiguousSelectionError: "ambiguous_selection",  # Core PR 26
     NoUsualDoseError: "no_usual_dose",  # Core PR 26
+    # Undo with an object ID can name a pick-list entry this device added, which the library
+    # won't delete while records still use it.
+    EntryInUseError: "entry_in_use",
 }
 
 

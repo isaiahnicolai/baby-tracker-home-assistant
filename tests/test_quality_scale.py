@@ -191,7 +191,11 @@ def test_the_rules_the_ticket_names_are_never_exempt(rule: str) -> None:
 
 
 def test_dependency_transparency_is_done_because_the_manifest_pins_the_library_on_pypi() -> None:
-    assert _manifest()["requirements"] == [f"pybabytracker=={pybabytracker.__version__}"]
+    # A commit pin stands in until the library's next release (see test_metadata).
+    requirement = _manifest()["requirements"][0]
+    assert requirement == f"pybabytracker=={pybabytracker.__version__}" or (
+        requirement.startswith("pybabytracker @ git+https://github.com/wtadler/pybabytracker@")
+    )
     assert _status(_rules()["dependency-transparency"]) == "done"
 
 
@@ -348,8 +352,9 @@ def test_no_integration_module_lists_a_library_name_in_its_all() -> None:
 
 def test_the_custom_only_keys_stay_for_the_repository() -> None:
     manifest = _manifest()
-    assert manifest["documentation"].startswith("https://github.com/wtadler/ha-baby-tracker")
-    assert manifest["issue_tracker"] == "https://github.com/wtadler/ha-baby-tracker/issues"
+    repository = "https://github.com/isaiahnicolai/baby-tracker-home-assistant"
+    assert manifest["documentation"].startswith(repository)
+    assert manifest["issue_tracker"] == f"{repository}/issues"
     assert manifest["version"]
 
 

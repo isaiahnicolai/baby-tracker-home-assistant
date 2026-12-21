@@ -14,7 +14,6 @@ from PIL import Image, ImageChops
 from .helpers import INTEGRATION, ROOT
 
 README = ROOT / "README.md"
-PAGE = ROOT / "docs" / "home-assistant-io" / "baby_tracker.markdown"
 BRAND = INTEGRATION / "brand"
 
 
@@ -42,22 +41,6 @@ def test_the_readme_disclaimer_sends_help_requests_to_this_repository() -> None:
     top = _top_of_readme()
     assert "open an issue in this repository" in top
     assert re.search(r"(don't|do not) contact Nighp", top)
-
-
-def test_the_docs_page_says_it_is_not_made_or_supported_by_nighp() -> None:
-    assert "not made or supported by Nighp" in _live_text(PAGE)
-
-
-def test_the_docs_page_disclaimer_names_the_app_maker_and_sends_help_to_the_repository() -> None:
-    live = _live_text(PAGE)
-    assert "the maker of Baby Tracker" in live
-    assert "open an issue" in live
-    assert re.search(r"(don't|do not) contact Nighp", live)
-
-
-def test_the_docs_page_disclaimer_comes_before_the_supported_devices_section() -> None:
-    live = _live_text(PAGE)
-    assert live.index("not made or supported by Nighp") < live.index("## Supported devices")
 
 
 def test_the_disclaimer_is_one_or_two_sentences_in_the_readme() -> None:

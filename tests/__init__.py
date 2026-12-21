@@ -1,4 +1,4 @@
-"""Tests for Baby Tracker (Nighp). Everything here is invented fixture data."""
+"""Tests for Baby Tracker. Everything here is invented fixture data."""
 
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING  # Core PR 8
