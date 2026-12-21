@@ -20,7 +20,12 @@ from pytest_homeassistant_custom_component.common import (
 from pytest_homeassistant_custom_component.syrupy import HomeAssistantSnapshotExtension
 from syrupy.assertion import SnapshotAssertion
 
-from custom_components.baby_tracker.const import CONF_DEVICE_UUID, DOMAIN
+from custom_components.baby_tracker.const import (
+    CONF_DEVICE_UUID,
+    CONFIG_ENTRY_MINOR_VERSION,
+    CONFIG_ENTRY_VERSION,
+    DOMAIN,
+)
 
 from . import (
     BABY_ONE,  # Core PR 7
@@ -175,6 +180,8 @@ def mock_config_entry() -> MockConfigEntry:
     """The default entry: one account, with its unique ID set."""
     return MockConfigEntry(
         domain=DOMAIN,
+        version=CONFIG_ENTRY_VERSION,
+        minor_version=CONFIG_ENTRY_MINOR_VERSION,
         title=EMAIL,
         unique_id=EMAIL,
         entry_id=ENTRY_ID,  # fixed, because the account sensor's unique ID is built from it
@@ -201,6 +208,8 @@ async def second_entry(hass: HomeAssistant, init_integration: MockConfigEntry) -
     """A second account, set up next to the default one."""
     entry = MockConfigEntry(
         domain=DOMAIN,
+        version=CONFIG_ENTRY_VERSION,
+        minor_version=CONFIG_ENTRY_MINOR_VERSION,
         title=EMAIL_TWO,
         unique_id=EMAIL_TWO,
         data={CONF_EMAIL: EMAIL_TWO, CONF_PASSWORD: PASSWORD, CONF_DEVICE_UUID: OWN_DEVICE_TWO},
@@ -292,6 +301,8 @@ def entry(
     )
     entry = MockConfigEntry(
         domain=DOMAIN,
+        version=CONFIG_ENTRY_VERSION,
+        minor_version=CONFIG_ENTRY_MINOR_VERSION,
         title=EMAIL,
         unique_id=EMAIL,
         data={

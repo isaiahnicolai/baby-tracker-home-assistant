@@ -42,7 +42,8 @@ from .const import (
     CONF_BOTTLE_TYPE,  # Core PR 15
     CONF_BOTTLE_UNIT,  # Core PR 15
     CONF_DEVICE_UUID,
-    CONFIG_ENTRY_MINOR_VERSION,  # HACS-only: the config entry migration
+    CONFIG_ENTRY_MINOR_VERSION,
+    CONFIG_ENTRY_VERSION,
     DEVICE_NAME,
     DOMAIN,
 )
@@ -107,8 +108,8 @@ async def _check_login(
 class BabyTrackerConfigFlow(ConfigFlow, domain=DOMAIN):
     """Set up one Baby Tracker account."""
 
-    VERSION = 1
-    MINOR_VERSION = CONFIG_ENTRY_MINOR_VERSION  # HACS-only: core starts at version 1.1
+    VERSION = CONFIG_ENTRY_VERSION
+    MINOR_VERSION = CONFIG_ENTRY_MINOR_VERSION
 
     def __init__(self) -> None:
         """Set up the flow with a fresh device ID."""

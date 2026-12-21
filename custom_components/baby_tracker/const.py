@@ -1,12 +1,13 @@
-"""Constants for Baby Tracker (Nighp)."""
+"""Constants for Baby Tracker."""
 
 from datetime import timedelta
 from enum import StrEnum  # Core PR 9
 
 DOMAIN = "baby_tracker"
 
-# HACS-only: the config entry's minor version (1.2 is the migration in ``__init__.py``).
-CONFIG_ENTRY_MINOR_VERSION = 2
+# 1 and 2 were Baby Tracker 1.x's entries (see legacy.py); 3 is the first on pybabytracker.
+CONFIG_ENTRY_VERSION = 3
+CONFIG_ENTRY_MINOR_VERSION = 1
 
 CONF_DEVICE_UUID = "device_uuid"
 

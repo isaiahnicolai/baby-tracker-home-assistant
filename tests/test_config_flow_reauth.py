@@ -16,6 +16,8 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.baby_tracker.const import (
     CONF_DEVICE_UUID,
+    CONFIG_ENTRY_MINOR_VERSION,
+    CONFIG_ENTRY_VERSION,
     DOMAIN,
 )
 
@@ -158,6 +160,8 @@ async def test_reauth_for_a_different_account_aborts_with_unique_id_mismatch(
     # An entry whose saved email isn't the account its unique ID names.
     entry = MockConfigEntry(
         domain=DOMAIN,
+        version=CONFIG_ENTRY_VERSION,
+        minor_version=CONFIG_ENTRY_MINOR_VERSION,
         title=EMAIL,
         unique_id="someone-else@example.com",
         data={

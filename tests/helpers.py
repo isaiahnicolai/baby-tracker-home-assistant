@@ -26,7 +26,12 @@ from pytest_homeassistant_custom_component.common import (
     async_fire_time_changed,
 )
 
-from custom_components.baby_tracker.const import CONF_DEVICE_UUID, DOMAIN
+from custom_components.baby_tracker.const import (
+    CONF_DEVICE_UUID,
+    CONFIG_ENTRY_MINOR_VERSION,
+    CONFIG_ENTRY_VERSION,
+    DOMAIN,
+)
 
 from . import BABY_ONE, EMAIL, NOW, PASSWORD, get_baby_device, tick
 from .factories import (
@@ -368,6 +373,8 @@ NURSE_LEFT = "switch.baby_one_nursing_left"
 async def entry_with_options(hass: HomeAssistant, options: dict[str, Any]) -> MockConfigEntry:
     entry = MockConfigEntry(
         domain=DOMAIN,
+        version=CONFIG_ENTRY_VERSION,
+        minor_version=CONFIG_ENTRY_MINOR_VERSION,
         title=EMAIL,
         unique_id=EMAIL,
         data={

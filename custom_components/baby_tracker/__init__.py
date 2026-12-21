@@ -1,11 +1,10 @@
-"""Baby Tracker (Nighp)."""
+"""Baby Tracker."""
 
 from homeassistant.config_entries import ConfigEntryState  # Core PR 6
 from homeassistant.const import CONF_EMAIL, CONF_PASSWORD, Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv  # Core PR 9
 from homeassistant.helpers import device_registry as dr  # Core PR 6
-from homeassistant.helpers import entity_registry as er  # HACS-only: the registry cleanups
 from homeassistant.helpers.aiohttp_client import async_create_clientsession
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.typing import ConfigType  # Core PR 9
@@ -13,7 +12,8 @@ from pybabytracker import BabyTrackerClient
 
 from .const import (
     CONF_DEVICE_UUID,
-    CONFIG_ENTRY_MINOR_VERSION,  # HACS-only: the config entry migration
+    CONFIG_ENTRY_MINOR_VERSION,
+    CONFIG_ENTRY_VERSION,
     DEVICE_NAME,
     DOMAIN,  # Core PR 6
     STORAGE_VERSION,
@@ -24,6 +24,7 @@ from .coordinator import (
     BabyTrackerCoordinator,
     storage_key,
 )
+from .legacy import LEGACY_VERSIONS, async_migrate_legacy_entry
 from .services import async_setup_services  # Core PR 9
 from .sync_group import forget_group_change  # Core PR 27
 from .timer_state import (  # Core PR 18
@@ -39,27 +40,6 @@ PLATFORMS: list[Platform] = [
     Platform.SENSOR,
     Platform.SWITCH,  # Core PR 17
 ]
-
-# HACS-only: the legacy button cleanup. These are the ends of the unique IDs (``<baby_id>_<key>``)
-# of the Sleep and Nurse left/right buttons, which the timer switches cover. Matching is by suffix,
-# so no button may have a key that ends in one of these (a ``log_sleep`` button would be deleted
-# on setup).
-REMOVED_BUTTONS = ("_sleep", "_nurse_left", "_nurse_right")
-
-# HACS-only: the dropped entity cleanup. The keys of the per-baby entities (unique ID
-# ``<baby_id>_<key>``) that were removed, by platform: they only repeated what the app shows.
-# The key is compared whole, so an activity sensor (``<baby_id>_last_activity_<type_id>``) is never
-# taken for one of these.
-REMOVED_ENTITIES: dict[str, tuple[str, ...]] = {
-    Platform.SENSOR.value: (
-        "last_milestone",
-        "last_vaccine",
-        "last_nursing_duration",
-        "last_nursing_left_time",
-        "last_nursing_right_time",
-    ),
-    Platform.IMAGE.value: ("latest_picture",),
-}
 
 # Core PR 9
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
@@ -92,83 +72,21 @@ async def async_setup_entry(
     await coordinator.async_config_entry_first_refresh()
 
     entry.runtime_data = coordinator
-    _remove_old_timer_buttons(hass, entry)  # HACS-only: the legacy button cleanup
-    _remove_dropped_entities(hass, entry)  # HACS-only: the dropped entity cleanup
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True  # HACS-only: core's entry methods return None (2026.11 and later)
 
 
-# HACS-only: the legacy button cleanup
-def _remove_old_timer_buttons(hass: HomeAssistant, entry: BabyTrackerConfigEntry) -> None:
-    """Drop the Sleep and Nurse left/right buttons from the entity registry.
-
-    HACS-only: the legacy button cleanup. A registry entry with no entity behind it would show
-    as an unavailable button. Every other button is left alone, and with none left this does
-    nothing, so it is safe on every setup.
-    """
-    registry = er.async_get(hass)
-    for entity in er.async_entries_for_config_entry(registry, entry.entry_id):
-        if (
-            entity.domain == Platform.BUTTON
-            and entity.platform == DOMAIN
-            and entity.unique_id.endswith(REMOVED_BUTTONS)
-        ):
-            registry.async_remove(entity.entity_id)
-
-
-# HACS-only: the dropped entity cleanup
-def _remove_dropped_entities(hass: HomeAssistant, entry: BabyTrackerConfigEntry) -> None:
-    """Drop the entities this integration no longer creates from the entity registry.
-
-    HACS-only: the dropped entity cleanup. Core never had these (Last milestone, Last vaccine, the
-    three Last nursing minutes sensors, and Latest picture), so a registry entry with no entity
-    behind it would show as unavailable, or as restored, forever. A disabled one is removed too.
-    Every other entity is left alone, and with none left this does nothing, so it is safe on every
-    setup.
-    """
-    registry = er.async_get(hass)
-    for entity in er.async_entries_for_config_entry(registry, entry.entry_id):
-        _baby_id, _, key = entity.unique_id.partition("_")
-        if entity.platform == DOMAIN and key in REMOVED_ENTITIES.get(entity.domain, ()):
-            registry.async_remove(entity.entity_id)
-
-
-# HACS-only: the config entry migration
 async def async_migrate_entry(hass: HomeAssistant, entry: BabyTrackerConfigEntry) -> bool:
-    """Bring an older entry up to date, once.
-
-    HACS-only: the config entry migration. Minor version 2 drops the per-baby last-pump
-    entities. Doing it twice is harmless.
-    """
-    if entry.version > 1:
+    """Bring an entry made by Baby Tracker 1.x up to this version, once."""
+    if entry.version > CONFIG_ENTRY_VERSION:
         # The entry's layout comes from a newer release than this one: don't guess at it.
         return False
-    if entry.minor_version < 2:
-        _remove_per_baby_last_pumps(hass, entry)
+    if entry.version in LEGACY_VERSIONS:
+        await async_migrate_legacy_entry(hass, entry)
         hass.config_entries.async_update_entry(
-            entry, version=1, minor_version=CONFIG_ENTRY_MINOR_VERSION
+            entry, version=CONFIG_ENTRY_VERSION, minor_version=CONFIG_ENTRY_MINOR_VERSION
         )
     return True
-
-
-# HACS-only: the legacy pump cleanup
-def _remove_per_baby_last_pumps(hass: HomeAssistant, entry: BabyTrackerConfigEntry) -> None:
-    """Drop the per-baby last-pump entities (``<baby_id>_last_pump``).
-
-    HACS-only: the legacy pump cleanup, run by the config entry migration. A pump belongs to the
-    account, so the sensor lives on the account's device (``<entry_id>_last_pump``). Nothing else
-    is touched, and it does nothing once they're gone.
-    """
-    registry = er.async_get(hass)
-    account_unique_id = f"{entry.entry_id}_last_pump"
-    for entity in er.async_entries_for_config_entry(registry, entry.entry_id):
-        if (
-            entity.domain == Platform.SENSOR
-            and entity.platform == DOMAIN
-            and entity.unique_id.endswith("_last_pump")
-            and entity.unique_id != account_unique_id
-        ):
-            registry.async_remove(entity.entity_id)
 
 
 async def async_unload_entry(
