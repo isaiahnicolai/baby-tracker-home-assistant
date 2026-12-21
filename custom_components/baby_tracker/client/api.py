@@ -14,6 +14,7 @@ from . import dbconn as sqlite3  # sqlite3 with a busy timeout and WAL
 from .dbconn import remove_sidecar_files
 from . import records
 from .transaction import OP_DELETE, TransactionHandler
+from .wire_format import app_format
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -784,6 +785,11 @@ class BabyTrackerAPI:
             raise Exception("Not authenticated")
         if not self.local_db or not self.transaction_handler:
             raise Exception("Local database not available")
+
+        # the record in the shape the app writes it (real yes/no flags, the app's diaper fields, the baby's real timestamp)
+        baby = record.get("baby") if isinstance(record.get("baby"), dict) else {}
+        record = app_format(record, self.local_db.get_baby_timestamp(baby.get("objectID")) if baby.get("objectID") else None,
+                            deleted_at=_now_str() if op_code == OP_DELETE else None)
 
         transaction_b64 = base64.b64encode(json.dumps(record).encode('utf-8')).decode('utf-8')
         if not self.transaction_handler.process_transaction(

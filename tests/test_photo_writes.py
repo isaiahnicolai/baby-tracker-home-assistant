@@ -146,7 +146,7 @@ def test_attach_to_an_existing_diaper(tracker, server, query, tmp_path, pics):
     assert update["OPCode"] == "1"  # an UPDATE of the same record
     record = update["record"]
     assert (record["BCObjectType"], record["objectID"], record["note"], record["status"]) == (
-        "Diaper", diaper["objectID"], "big one", 2)
+        "Diaper", diaper["objectID"], "big one", "2")
     assert record["timestamp"] > server.uploads[-2]["record"]["timestamp"]  # newer, or it would be ignored
     assert [p["activityID"] for p in record["pictureNote"]] == [diaper["objectID"]]
     name = record["pictureNote"][0]["fileName"]

@@ -4,6 +4,17 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- **Records are written the way the app writes them.** Yes/no flags are real
+  booleans, a diaper's status and amount and a nursing record's finish side are
+  text, unset diaper details are left out, a baby copy without a due date no
+  longer carries an empty one, and a delete carries the time of the delete and
+  only the baby's id. A phone that is strict about types could otherwise fail to
+  merge a record written from Home Assistant.
+
 ## [1.0.3] - 2026-11-10
 
 ### Fixed

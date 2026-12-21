@@ -96,7 +96,7 @@ def test_delete_removes_the_row_and_queues_a_delete_with_the_whole_record(tracke
     assert upload["OPCode"] == "2"
     sent = upload["record"]
     assert (sent["BCObjectType"], sent["objectID"], sent["note"], sent["status"]) == ("Diaper", made["objectID"],
-                                                                                      "blowout", 2)
+                                                                                      "blowout", "2")
     assert sent["baby"]["objectID"] == AVA and sent["time"] and sent["timezone"] == -21600
     # Nothing is left waiting to go up
     assert query("SELECT COUNT(*) FROM TransactionLog") == [(0,)]
