@@ -5,6 +5,7 @@ echoes the app sends back (conflicts, relives, deletes), join cleanup, logout.
 import io
 import os
 import sqlite3
+import types
 import zipfile
 
 import pytest
@@ -478,3 +479,15 @@ def test_logout_deletes_the_session(tracker, server):
     assert tracker.api.logout() is True
     assert ("DELETE", "/session") in server.requests
     assert tracker.api.session_id is None and not tracker.api.is_authenticated
+
+
+def test_a_rejected_login_says_what_the_server_said(tracker, monkeypatch):
+    """After a sync reset the server refuses the old device with a reason; the error must carry it"""
+    monkeypatch.setattr(tracker.api.session, "post",
+                        lambda *a, **k: types.SimpleNamespace(status_code=401, text="Account has been reset. Please login again"))
+    with pytest.raises(AuthenticationError, match=r"\(401\): Account has been reset"):
+        tracker.api.login(EMAIL, "pw", OURS)
+    monkeypatch.setattr(tracker.api.session, "post", lambda *a, **k: types.SimpleNamespace(status_code=401, text="{}"))
+    with pytest.raises(AuthenticationError) as err:
+        tracker.api.login(EMAIL, "pw", OURS)
+    assert str(err.value) == "Login rejected (401)"

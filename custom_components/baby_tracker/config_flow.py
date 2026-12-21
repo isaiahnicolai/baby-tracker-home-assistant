@@ -125,11 +125,31 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         if user_input is not None:
             try:
-                await validate_login(self.hass, entry.data[CONF_EMAIL], user_input[CONF_PASSWORD],
-                                     entry.data.get(CONF_DEVICE_UUID))
-                return self.async_update_reload_and_abort(
-                    entry, data_updates={CONF_PASSWORD: user_input[CONF_PASSWORD]}
-                )
+                try:
+                    await validate_login(self.hass, entry.data[CONF_EMAIL], user_input[CONF_PASSWORD],
+                                         entry.data.get(CONF_DEVICE_UUID))
+                    return self.async_update_reload_and_abort(
+                        entry, data_updates={CONF_PASSWORD: user_input[CONF_PASSWORD]}
+                    )
+                except InvalidAuth as err:
+                    # After a sync reset in the app the server refuses every device ID from before it,
+                    # whatever the password. Try again as a new device, as the app does when it joins.
+                    new_device_uuid = str(uuid.uuid4())
+                    try:
+                        await validate_login(self.hass, entry.data[CONF_EMAIL], user_input[CONF_PASSWORD],
+                                             new_device_uuid)
+                    except InvalidAuth:
+                        raise InvalidAuth(str(err)) from None   # the password really is wrong
+                    _LOGGER.warning(
+                        "The saved device was refused but the password works (%s). Joining again as a new "
+                        "device and downloading the account's data again; entries not yet uploaded are dropped.", err)
+                    from . import _remove_database
+                    await self.hass.async_add_executor_job(
+                        _remove_database, self.hass.config.path("baby_tracker.db"))
+                    return self.async_update_reload_and_abort(
+                        entry, data_updates={CONF_PASSWORD: user_input[CONF_PASSWORD],
+                                             CONF_DEVICE_UUID: new_device_uuid}
+                    )
             except CannotConnect:
                 errors["base"] = "cannot_connect"
             except InvalidAuth:

@@ -28,6 +28,7 @@ from custom_components.baby_tracker import BabyTrackerDataCoordinator
 from custom_components.baby_tracker import intent as bt_intent
 from custom_components.baby_tracker.client import AccountResetError, AuthenticationError
 from custom_components.baby_tracker.client.models import Baby
+from custom_components.baby_tracker.config_flow import InvalidAuth
 from custom_components.baby_tracker.const import DOMAIN
 
 EMAIL = "me@example.com"
@@ -3086,3 +3087,42 @@ async def test_log_medicine_and_add_solids_create_unknown_names_when_asked(hass,
             DOMAIN, "add_solids", {"baby_name": "Ava", "food_name": "banana", "amount": 1, "create": True},
             blocking=True)
         assert created == []
+
+
+async def _reauth_flow(hass, entry):
+    entry.add_to_hass(hass)
+    with patch(f"{CORE}.authenticate", side_effect=AuthenticationError("Login rejected (401)")):
+        assert not await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+    return next(f for f in hass.config_entries.flow.async_progress()
+                if f["context"]["source"] == config_entries.SOURCE_REAUTH)
+
+
+async def test_reauth_joins_as_a_new_device_when_the_saved_one_was_refused_after_a_group_reset(hass):
+    entry = make_entry()
+    old_uuid = entry.data["device_uuid"]
+    flow = await _reauth_flow(hass, entry)
+    logins = []
+
+    async def login(hass_, email, password, device_uuid):
+        logins.append(device_uuid)
+        if device_uuid == old_uuid:
+            raise InvalidAuth("Login rejected (401): Account has been reset. Please login again")
+
+    with patch("custom_components.baby_tracker.config_flow.validate_login", side_effect=login),          patch("custom_components.baby_tracker._remove_database") as removed,          patch("custom_components.baby_tracker.async_setup_entry", return_value=True):
+        result = await hass.config_entries.flow.async_configure(flow["flow_id"], {"password": "same-pw"})
+    assert result["type"] is FlowResultType.ABORT and result["reason"] == "reauth_successful"
+    assert logins[0] == old_uuid and logins[1] != old_uuid          # the saved device first, then a new one
+    assert entry.data["device_uuid"] == logins[1] and entry.data["password"] == "same-pw"
+    removed.assert_called_once()                                    # the old group's local copy is dropped
+
+
+async def test_reauth_with_a_wrong_password_keeps_the_device_and_the_data(hass):
+    entry = make_entry()
+    old_uuid = entry.data["device_uuid"]
+    flow = await _reauth_flow(hass, entry)
+    with patch("custom_components.baby_tracker.config_flow.validate_login", side_effect=InvalidAuth("Login rejected (401)")),          patch("custom_components.baby_tracker._remove_database") as removed:
+        result = await hass.config_entries.flow.async_configure(flow["flow_id"], {"password": "wrong"})
+    assert result["type"] is FlowResultType.FORM and result["errors"] == {"base": "invalid_auth"}
+    assert entry.data["device_uuid"] == old_uuid
+    removed.assert_not_called()

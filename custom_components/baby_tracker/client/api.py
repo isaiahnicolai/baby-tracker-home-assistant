@@ -140,7 +140,12 @@ class BabyTrackerAPI:
         # As SyncImple.login: 400/401 are bad credentials, 307 means the
         # password was changed on another device
         if response.status_code in (400, 401, 307):
-            raise AuthenticationError(f"Login rejected ({response.status_code})")
+            # The server says why in its reply, e.g. "Account has been reset. Please login again"
+            detail = (response.text or "").strip().strip('"')[:200]
+            if detail in ("{}", "[]", "null"):
+                detail = ""
+            raise AuthenticationError(
+                f"Login rejected ({response.status_code}): {detail}" if detail else f"Login rejected ({response.status_code})")
         if response.status_code not in [200, 201]:
             raise Exception(f"Login failed with status code {response.status_code}: {response.text}")
         
