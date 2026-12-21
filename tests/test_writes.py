@@ -137,13 +137,13 @@ def test_a_sleep_ended_within_its_first_minute_is_still_ended(tracker, server, q
     assert tracker.is_currently_sleeping(TWIN) is False
 
 
-def test_ending_a_sleep_rounds_to_the_nearest_minute(tracker, server):
+def test_ending_a_sleep_counts_whole_minutes_up_to_the_wake_up(tracker, server):
     from datetime import datetime, timedelta
 
     started = datetime.now(UTC) - timedelta(minutes=10, seconds=40)
     assert tracker.log_sleep_event(TWIN, is_start=True, time=started)["status"] == "success"
     assert tracker.log_sleep_event(TWIN, is_start=False)["status"] == "success"
-    assert server.uploads[-1]["record"]["duration"] == 11
+    assert server.uploads[-1]["record"]["duration"] == 10   # 10 min 40 s: never stored as ending after the wake-up
 
 
 def test_an_old_unended_sleep_is_not_closed_by_a_new_wake_up(tracker):
@@ -229,3 +229,198 @@ def test_a_selection_needs_a_name(tracker, server):
     for create in (tracker.create_medicine, tracker.create_food):
         assert create("   ")["status"] == "error"
     assert server.uploads == []
+
+
+def test_a_nap_added_afterwards_is_one_finished_record(tracker, server, query):
+    """A nap added as a start then an end ended an OLDER open sleep with the same start time
+    and left the new start open. With a duration it is one finished record, and other open sleeps are left alone."""
+    from datetime import datetime
+
+    fell_asleep = datetime(2026, 3, 1, 6, 7, 50, tzinfo=UTC)
+    assert tracker.log_sleep_event(TWIN, is_start=True, time=fell_asleep)["status"] == "success"   # left open by mistake
+    left_open = server.uploads[-1]["record"]["objectID"]
+    uploads = len(server.uploads)
+
+    assert tracker.log_sleep_event(TWIN, is_start=True, time=fell_asleep, duration=19)["status"] == "success"
+    assert len(server.uploads) == uploads + 1                      # one record, no end that could pick the wrong sleep
+    nap = server.uploads[-1]
+    assert nap["OPCode"] == "0" and nap["record"]["duration"] == 19 and nap["record"]["objectID"] != left_open
+    assert query("SELECT Duration FROM Sleep WHERE ID=?", (nap["record"]["objectID"],)) == [(19,)]
+    assert query("SELECT Duration FROM Sleep WHERE ID=?", (left_open,)) == [(0,)]   # untouched
+
+
+def test_a_finished_nap_needs_a_real_length(tracker, server):
+    uploads = len(server.uploads)
+    for bad in (0, 0.2, 1441):
+        assert tracker.log_sleep_event(TWIN, is_start=True, duration=bad)["status"] == "error"
+    assert tracker.log_sleep_event(TWIN, is_start=False, duration=30)["status"] == "error"   # an end has no duration
+    assert len(server.uploads) == uploads                         # nothing sent
+
+
+def test_end_one_open_sleep_in_place_keeps_its_start_and_note(tracker, server, query):
+    """Close a sleep left open by mistake (2026-12-20): that record, by its objectID, not whichever is newest."""
+    from datetime import datetime, timedelta
+
+    forgot = datetime(2026, 3, 1, 6, 7, 50, tzinfo=UTC)
+    assert tracker.log_sleep_event(TWIN, is_start=True, time=forgot, note="HA · Sam")["status"] == "success"
+    orphan = server.uploads[-1]["record"]["objectID"]
+    assert tracker.log_sleep_event(TWIN, is_start=True, time=forgot + timedelta(hours=2))["status"] == "success"
+    newest = server.uploads[-1]["record"]["objectID"]
+    import time
+    time.sleep(1.1)  # an update only replaces a record with an older timestamp
+
+    result = tracker.end_sleep(TWIN, orphan, forgot + timedelta(minutes=19))
+    assert result["status"] == "success" and result["duration"] == 19
+    sent = server.uploads[-1]
+    assert sent["OPCode"] == "1" and sent["record"]["objectID"] == orphan
+    assert sent["record"]["time"] == "2026-03-01 06:07:50 +0000" and sent["record"]["note"] == "HA · Sam"
+    assert query("SELECT Duration FROM Sleep WHERE ID=?", (orphan,)) == [(19,)]
+    assert query("SELECT Duration FROM Sleep WHERE ID=?", (newest,)) == [(0,)]   # the newest is left running
+
+
+def test_end_sleep_refuses_what_it_cannot_do(tracker, server):
+    from datetime import datetime, timedelta
+
+    start = datetime(2026, 3, 1, 9, 0, tzinfo=UTC)
+    tracker.log_sleep_event(TWIN, is_start=True, time=start)
+    sid = server.uploads[-1]["record"]["objectID"]
+    uploads = len(server.uploads)
+    assert tracker.end_sleep(TWIN, sid, start - timedelta(minutes=1))["status"] == "error"     # before it started
+    assert tracker.end_sleep(TWIN, sid, start + timedelta(hours=25))["status"] == "error"     # over a day
+    assert tracker.end_sleep(AVA, sid, start + timedelta(minutes=5))["status"] == "error"     # another baby's
+    assert tracker.end_sleep(TWIN, "NO-SUCH", start + timedelta(minutes=5))["status"] == "error"
+    assert len(server.uploads) == uploads
+    import time
+    time.sleep(1.1)  # an update only replaces a record with an older timestamp
+    assert tracker.end_sleep(TWIN, sid, start + timedelta(minutes=30))["status"] == "success"
+    assert tracker.end_sleep(TWIN, sid, start + timedelta(minutes=40))["status"] == "error"   # already ended
+
+
+# --- what the writes themselves refuse ----------------------------------------
+
+
+def _ago(**kw):
+    from datetime import datetime, timedelta
+    return datetime.now(UTC) - timedelta(**kw)
+
+
+def test_a_finished_nap_needs_its_start_and_cannot_end_in_the_future(tracker, server):
+    uploads = len(server.uploads)
+    no_time = tracker.log_sleep_event(TWIN, is_start=True, duration=45)      # would have run from now into the future
+    assert no_time["status"] == "error" and "began" in no_time["message"]
+    future = tracker.log_sleep_event(TWIN, is_start=True, time=_ago(minutes=20), duration=45)
+    assert future["status"] == "error" and "future" in future["message"]
+    assert len(server.uploads) == uploads
+    assert tracker.log_sleep_event(TWIN, is_start=True, time=_ago(minutes=50), duration=45)["status"] == "success"
+
+
+def test_no_time_in_the_future_for_a_start_a_stop_or_an_end(tracker, server):
+    uploads = len(server.uploads)
+    assert tracker.log_sleep_event(TWIN, is_start=True, time=_ago(minutes=-30))["status"] == "error"
+    assert tracker.log_sleep_event(TWIN, is_start=True, time=_ago(minutes=40))["status"] == "success"
+    oid = server.uploads[-1]["record"]["objectID"]
+    uploads = len(server.uploads)
+    assert tracker.log_sleep_event(TWIN, is_start=False, time=_ago(hours=-3))["status"] == "error"
+    later = tracker.end_sleep(TWIN, oid, _ago(hours=-3))                        # a wrong AM/PM in the picker
+    assert later["status"] == "error" and "hasn't happened" in later["message"]
+    assert len(server.uploads) == uploads
+
+
+def test_never_a_second_sleep_inside_one_that_is_still_open(tracker, server, query):
+    """The open-sleep rule is kept by the write itself, not only advised by check_sleep (no force gets past it)."""
+    assert tracker.log_sleep_event(TWIN, is_start=True, time=_ago(minutes=60))["status"] == "success"   # running
+    uploads = len(server.uploads)
+    nap = tracker.log_sleep_event(TWIN, is_start=True, time=_ago(minutes=30), duration=10)
+    assert nap["status"] == "error" and "still open" in nap["message"]
+    again = tracker.log_sleep_event(TWIN, is_start=True)                         # Start sleep while asleep
+    assert again["status"] == "error" and "still open" in again["message"]
+    assert len(server.uploads) == uploads
+    assert query("SELECT COUNT(*) FROM Sleep WHERE BabyID=? AND Time > ?", (TWIN, int(_ago(minutes=90).timestamp()))) == [(1,)]
+    # ended, a nap after it is fine, and a restart (end, then a new start) still works
+    import time
+    time.sleep(1.1)  # an update only replaces a record with an older timestamp
+    assert tracker.log_sleep_event(TWIN, is_start=False, time=_ago(minutes=40))["status"] == "success"
+    assert tracker.log_sleep_event(TWIN, is_start=True, time=_ago(minutes=30), duration=10)["status"] == "success"
+    assert tracker.log_sleep_event(TWIN, is_start=True, time=_ago(minutes=5))["status"] == "success"
+
+
+def test_stop_sleep_ends_only_the_newest_sleep_never_an_older_forgotten_one(tracker, server, query, apply):
+    """With a sleep left open at 8:00 and a finished nap at 1:00, Stop ended the 8:00 sleep with
+    hours of sleep. The running sleep is the newest one, as the sensors and check_sleep see it."""
+    from helpers import COMMON
+    stamp = lambda d: d.strftime("%Y-%m-%d %H:%M:%S +0000")  # noqa: E731
+    assert tracker.log_sleep_event(AVA, is_start=True, time=_ago(hours=6))["status"] == "success"      # forgotten
+    forgotten = server.uploads[-1]["record"]["objectID"]
+    apply({**COMMON, "BCObjectType": "Sleep", "objectID": "PHONE-NAP", "time": stamp(_ago(hours=1)),
+           "timestamp": stamp(_ago(minutes=30)), "duration": 30})                  # a finished nap from a phone
+    uploads = len(server.uploads)
+    stop = tracker.log_sleep_event(AVA, is_start=False)
+    assert stop["status"] == "error" and "No sleep is running" in stop["message"]
+    assert len(server.uploads) == uploads
+    assert query("SELECT Duration FROM Sleep WHERE ID=?", (forgotten,)) == [(0,)]
+
+
+def test_stopping_a_sleep_keeps_the_note_it_was_started_with(tracker, server, query):
+    """Stop replaced the sleep's note ("HA · Sam") with the stop's ("HA · Alex").
+    The app keeps a sleep's note when it ends; a note given with the stop goes on a new line after it."""
+    import time
+    assert tracker.log_sleep_event(AVA, is_start=True, time=_ago(minutes=30), note="HA · Sam\nteething")["status"] == "success"
+    oid = server.uploads[-1]["record"]["objectID"]
+    time.sleep(1.1)
+    assert tracker.log_sleep_event(AVA, is_start=False, note="HA · Alex")["status"] == "success"
+    assert server.uploads[-1]["record"]["note"] == "HA · Sam\nteething\nHA · Alex"
+    assert query("SELECT Note FROM Sleep WHERE ID=?", (oid,)) == [("HA · Sam\nteething\nHA · Alex",)]
+
+    assert tracker.log_sleep_event(AVA, is_start=True, time=_ago(minutes=20), note="HA · Sam")["status"] == "success"
+    time.sleep(1.1)
+    assert tracker.log_sleep_event(AVA, is_start=False)["status"] == "success"            # no note: the start's stays
+    assert server.uploads[-1]["record"]["note"] == "HA · Sam"
+
+
+# --- wake-up times and open sleeps ----------------------------------------
+
+
+def test_a_new_nap_right_at_the_wake_up_is_never_inside_the_old_one(tracker, server, query):
+    """A sleep started at :20 s and ended at T was stored ending at T+20 s (nearest minute), so a restart's new nap at
+    T was refused, after the old one had already been ended. Whole minutes up to T never pass it."""
+    import time
+    from babytracker_client import sleep_rules
+    start = _ago(minutes=40, seconds=40)
+    assert tracker.log_sleep_event(AVA, is_start=True, time=start)["status"] == "success"
+    time.sleep(1.1)
+    woke = _ago(minutes=10)
+    assert tracker.log_sleep_event(AVA, is_start=False, time=woke)["status"] == "success"
+    tl = tracker.db.get_sleep_timeline(AVA)
+    ended = [e for e in tl["timeline"] if e["object_type"] == "Sleep"][-1]["end"]
+    assert ended <= woke.timestamp()
+    assert sleep_rules.check(tl["timeline"], "start", tl["now"], start=woke.timestamp())["ok"]
+    assert sleep_rules.check(tl["timeline"], "care", tl["now"], start=woke.timestamp())["ok"]
+    assert tracker.log_sleep_event(AVA, is_start=True, time=woke)["status"] == "success"
+
+
+def test_a_running_sleep_blocks_any_later_start_even_after_a_diaper(tracker, server, apply):
+    """The write's guard only covered a running sleep up to the next thing logged; a start after a diaper got through."""
+    from helpers import COMMON
+    stamp = lambda d: d.strftime("%Y-%m-%d %H:%M:%S +0000")  # noqa: E731
+    assert tracker.log_sleep_event(AVA, is_start=True, time=_ago(minutes=60))["status"] == "success"
+    apply({**COMMON, "BCObjectType": "Diaper", "objectID": "PHONE-DIAPER", "time": stamp(_ago(minutes=30)),
+           "timestamp": stamp(_ago(minutes=30)), "status": 0, "amount": 2})
+    uploads = len(server.uploads)
+    later = tracker.log_sleep_event(AVA, is_start=True, time=_ago(minutes=10))
+    assert later["status"] == "error" and "still open" in later["message"]
+    assert len(server.uploads) == uploads
+
+
+def test_half_a_minute_is_a_minute(tracker, server):
+    assert tracker.log_sleep_event(TWIN, is_start=True, time=_ago(minutes=5), duration=0.5)["status"] == "success"
+    assert server.uploads[-1]["record"]["duration"] == 1
+
+
+def test_a_stopped_sleeps_length_is_uploaded_as_a_whole_number(tracker, server):
+    """The times are REAL columns, so floor division gave 10.0; the app sends an int."""
+    import time
+    assert tracker.log_sleep_event(AVA, is_start=True, time=_ago(minutes=10, seconds=40))["status"] == "success"
+    time.sleep(1.1)
+    assert tracker.log_sleep_event(AVA, is_start=False, time=_ago(seconds=0))["status"] == "success"
+    duration = server.uploads[-1]["record"]["duration"]
+    assert duration == 10 and type(duration) is int

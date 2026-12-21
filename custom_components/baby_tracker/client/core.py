@@ -17,6 +17,8 @@ from .dbconn import remove_sidecar_files
 from .models import Baby
 from .transaction import OP_UPDATE
 
+FUTURE_SLACK_SECONDS = 60   # a time this far ahead of HA's clock is a clock difference, more is a mistake
+
 _LOGGER = logging.getLogger(__name__)
 
 PICTURE_RETRY_SECONDS = 24 * 3600  # how long a picture the server doesn't have is left alone
@@ -38,7 +40,7 @@ class BabyTracker:
     Combines API and database access with a simple interface.
     Always requires network connectivity for adding records.
     """
-    def __init__(self, db_path=None, async_mode=False, time_zone=None, tz=None):
+    def __init__(self, db_path=None, async_mode=False, time_zone=None, tz=None, sync_before_write=False):
         """
         Initialize the BabyTracker wrapper.
 
@@ -47,6 +49,10 @@ class BabyTracker:
                 (and for day boundaries when tz is not given)
             tz: tzinfo that "today" and night hours are worked out in. Defaults to the
                 zone named by time_zone, else the system's local zone.
+            sync_before_write: sync first (unless one just succeeded) before every add_*, log_*,
+                delete_*, undo_* and attach_* call, so a write that depends on what other
+                devices have done (ending a sleep they started, undoing the newest record)
+                sees it. Off by default: the command line syncs when you ask it to.
         """
         # Set up database path - use the provided path or a default in the config directory
         self.db_path = db_path
@@ -70,6 +76,8 @@ class BabyTracker:
         # Held by sync and every write (see _serialized, below). Re-entrant: force_resync
         # authenticates and syncs.
         self._lock = threading.RLock()
+        self.sync_before_write = sync_before_write
+        self._last_good_sync = None  # time.monotonic() of the last sync that succeeded
         
         # Create parent directory if it doesn't exist
         if self.db_path:
@@ -237,6 +245,8 @@ class BabyTracker:
             result["message"] = f"Sync failed: {str(e)}"
 
         self.last_sync_time = result["last_sync_time"]
+        if result["status"] == "success":
+            self._last_good_sync = _time.monotonic()
         return result
 
     def pending_upload_count(self):
@@ -1647,7 +1657,7 @@ class BabyTracker:
             _LOGGER.error(f"Failed to add medicine record: {str(e)}")
             return {"status": "error", "message": f"Failed to add medicine record: {str(e)}"}
 
-    def log_sleep_event(self, baby_id, is_start=True, note="", time=None):
+    def log_sleep_event(self, baby_id, is_start=True, note="", time=None, duration=None):
         """
         Log a sleep start or end event.
 
@@ -1657,6 +1667,9 @@ class BabyTracker:
             note: Optional note text
             time: When it happened, a datetime or "YYYY-MM-DD HH:MM:SS +0000"
                 (defaults to now)
+            duration: With is_start, a sleep that is already over: its length in
+                minutes. It is written as ONE finished record, so it never ends
+                some other open sleep (as a start followed by an end could)
 
         Returns:
             dict: Result of the operation
@@ -1674,12 +1687,33 @@ class BabyTracker:
             time_unix = int(current_time.timestamp())
             time_str = current_time.strftime("%Y-%m-%d %H:%M:%S +0000")
 
+            now_unix = int(datetime.now(timezone.utc).timestamp())
+            if time_unix > now_unix + FUTURE_SLACK_SECONDS:
+                return {"status": "error", "message": "That time hasn't happened yet"}
+            if duration is not None and not is_start:
+                return {"status": "error", "message": "A duration goes with the start of a sleep"}
+            if duration is not None and not time:
+                return {"status": "error", "message": "A finished sleep needs the time it began"}
+            if duration is not None:
+                # Minutes, as the app keeps them; never 0, which means "still sleeping"
+                duration = int(float(duration) + 0.5)   # half up: 0.5 is 1 minute (round() makes it 0)
+                if duration < 1:
+                    return {"status": "error", "message": "A finished sleep lasts at least a minute"}
+                if duration > 1440:
+                    return {"status": "error", "message": "A sleep can't last more than a day"}
+                if time_unix + duration * 60 > now_unix + FUTURE_SLACK_SECONDS:
+                    return {"status": "error", "message": "That sleep would end in the future"}
             if is_start:
-                # Starting sleep: post with duration = 0
+                # never a second sleep inside one that is still open (running, or left open by mistake):
+                # that sleep is ended instead (sleep_rules: open_sleep). No force gets past this.
+                inside = self._inside_open_sleep(baby_id, time_unix)
+                if inside:
+                    return {"status": "error", "message": inside}
+                # Starting sleep: post with duration = 0, or a finished sleep with its length
                 response = self.api.post_sleep(
                     baby_id=baby_id,
                     time_str=time_str,
-                    duration=0,
+                    duration=duration or 0,
                     note=note
                 )
                 _LOGGER.info(f"Sleep started for baby {baby_id}, objectID: {response.get('objectID')}")
@@ -1697,18 +1731,23 @@ class BabyTracker:
                 _LOGGER.debug(f"Querying for active sleep with BabyID={baby_id}")
 
                 # Use a proper connection - BabyTrackerLocalDatabase does not have a .conn attribute
+                # the running sleep is the NEWEST sleep, if it has not ended (as the sensors and
+                # check_sleep see it); an older one left open by mistake is ended with end_sleep
                 conn = sqlite3.connect(self.db_path)
                 try:
-                    cursor = conn.execute('''
-                        SELECT ID, Time FROM Sleep
-                        WHERE BabyID = ? AND Duration = 0 AND Time >= ?
-                        ORDER BY Time DESC
+                    newest = conn.execute('''
+                        SELECT ID, Time, Duration, Note FROM Sleep
+                        WHERE BabyID = ? AND Time >= ?
+                        ORDER BY Time DESC, ID DESC
                         LIMIT 1
-                    ''', (baby_id, time_unix - IN_PROGRESS_SLEEP_SECONDS))
-
-                    row = cursor.fetchone()
+                    ''', (baby_id, time_unix - IN_PROGRESS_SLEEP_SECONDS)).fetchone()
                 finally:
                     conn.close()
+                row = newest[:2] if newest and not newest[2] else None
+                if newest and newest[2]:
+                    return {"status": "error", "message": (
+                        "No sleep is running: the newest sleep has already ended. A sleep left open "
+                        "earlier by mistake is ended with End it (end_sleep)")}
 
                 _LOGGER.debug(f"Active sleep query result: {row}")
                 if row:
@@ -1718,12 +1757,19 @@ class BabyTracker:
                         return {"status": "error", "message": "The sleep can't end before it started"}
                     # Minutes (the API's unit). Never 0: a Duration of 0 means "still sleeping",
                     # so a sleep ended within its first minute would stay open
-                    duration_minutes = max(1, round(duration_seconds / 60))
+                    # whole minutes UP TO the wake-up, never past it: rounded to the nearest minute, the end could
+                    # be stored up to 30 s after the time asked for, and a new nap or a diaper logged at that
+                    # time then fell inside the sleep
+                    duration_minutes = int(max(1, duration_seconds // 60))   # an int, as the app sends it (the times are REAL)
 
                     _LOGGER.debug(f"Found active sleep: objectID={sleep_object_id}, start_time={start_time}, duration={duration_minutes}min")
 
                     # UPDATE the existing sleep record (don't create a new one)
                     start_time_str = datetime.fromtimestamp(start_time, timezone.utc).strftime("%Y-%m-%d %H:%M:%S +0000")
+                    # the sleep keeps the note it was started with (as the app keeps it); a note given with the
+                    # stop goes on a new line after it (found 2026-12-20: the stop's note replaced the start's)
+                    kept = (newest[3] or "").strip()
+                    note = kept if not note or note.strip() in [x.strip() for x in kept.splitlines()] else (f"{kept}\n{note}" if kept else note)
                     response = self.api.update_sleep(
                         baby_id=baby_id,
                         object_id=sleep_object_id,
@@ -1735,12 +1781,75 @@ class BabyTracker:
                     _LOGGER.info(f"Sleep ended for baby {baby_id}, duration: {duration_minutes} minutes (objectID: {sleep_object_id})")
                 else:
                     _LOGGER.warning(f"No active sleep session found for baby {baby_id}")
-                    return {"status": "error", "message": "No active sleep session found"}
+                    return {"status": "error", "message": (
+                        "No active sleep session found. If it was started on another device a moment "
+                        "ago, wait for it to sync and try again")}
 
             return {"status": "success", "message": "Sleep event logged"}
         except Exception as e:
             _LOGGER.error(f"Failed to log sleep event: {str(e)}")
             return {"status": "error", "message": f"Failed to log sleep event: {str(e)}"}
+
+    def _inside_open_sleep(self, baby_id, t):
+        """Plain words when t falls inside a sleep that is still open (running or left open), else None."""
+        db = self.db
+        if not db:
+            return None
+        from . import sleep_rules
+        tl = db.get_sleep_timeline(baby_id)
+        running = tl["running"]
+        if running and t >= running["start"]:
+            open_ = running   # a running sleep goes on until it is stopped, whatever was logged after its start
+        else:
+            match = sleep_rules._open_match(tl["timeline"], t, tl["now"], running)
+            if not match:
+                return None
+            open_ = match[0]
+        start = datetime.fromtimestamp(open_["start"], self.tz or timezone.utc)
+        clock = f"{start.hour % 12 or 12}:{start.minute:02d} {'AM' if start.hour < 12 else 'PM'}"
+        return (f"That is inside the sleep from {clock}, which is still open. End that sleep "
+                "instead (Stop sleep, or End it); a second sleep is not written")
+
+    def end_sleep(self, baby_id, object_id, time=None):
+        """
+        End ONE open sleep, chosen by its objectID, at time (a datetime or the sync format; defaults to
+        now). For a sleep left open by mistake, or to end a sleep that is not the newest. The record keeps
+        its start and its note; only its duration is set (the way the app ends a sleep).
+        """
+        if not self.is_authenticated:
+            return {"status": "error", "message": "Not authenticated"}
+        try:
+            from datetime import datetime, timezone
+            if time and not isinstance(time, datetime):
+                time = datetime.strptime(time, "%Y-%m-%d %H:%M:%S %z")
+            end = int((time.astimezone(timezone.utc) if time else datetime.now(timezone.utc)).timestamp())
+            if end > int(datetime.now(timezone.utc).timestamp()) + FUTURE_SLACK_SECONDS:
+                return {"status": "error", "message": "That time hasn't happened yet"}
+            conn = sqlite3.connect(self.db_path)
+            try:
+                row = conn.execute("SELECT Time, Duration, Note FROM Sleep WHERE ID = ? AND BabyID = ?",
+                                   (object_id, baby_id)).fetchone()
+            finally:
+                conn.close()
+            if not row:
+                return {"status": "error", "message": "That sleep is not there (wrong baby, or deleted)"}
+            start, duration, note = row
+            if duration:
+                return {"status": "error", "message": "That sleep has already ended"}
+            seconds = end - int(start)
+            if seconds < 0:
+                return {"status": "error", "message": "The sleep can't end before it started"}
+            if seconds > 86400:
+                return {"status": "error", "message": "A sleep can't last more than a day"}
+            minutes = max(1, seconds // 60)   # whole minutes up to the end, never past it; never 0 (still sleeping)
+            start_str = datetime.fromtimestamp(int(start), timezone.utc).strftime("%Y-%m-%d %H:%M:%S +0000")
+            self.api.update_sleep(baby_id=baby_id, object_id=object_id, time_str=start_str,
+                                  duration_minutes=minutes, note=note or "")
+            _LOGGER.info(f"Sleep {object_id} ended for baby {baby_id}: {minutes} minutes")
+            return {"status": "success", "message": "Sleep ended", "duration": minutes}
+        except Exception as e:
+            _LOGGER.error(f"Failed to end sleep {object_id}: {e}")
+            return {"status": "error", "message": f"Failed to end sleep: {e}"}
 
     def add_activity(self, baby_id, time_str=None, activity_name="Tummy Time", duration=0, location_id=None, note=""):
         """
@@ -2277,6 +2386,35 @@ def _serialized(method):
     return locked
 
 
+# A write that depends on other devices' changes (end the sleep a phone started, undo the newest
+# record) has to see them first, so with sync_before_write the sync and the write run under the
+# one lock hold. A sync that succeeded a moment ago (the refresh, or the write before this one)
+# counts, so a burst of writes does not sync each time.
+SYNC_BEFORE_WRITE_FRESH_SECONDS = 5
+
+
+def _sync_before_write(self):
+    if not self.sync_before_write or not self.is_authenticated:
+        return
+    if self._last_good_sync is not None and _time.monotonic() - self._last_good_sync < SYNC_BEFORE_WRITE_FRESH_SECONDS:
+        return
+    result = self.sync()  # no picture_dir: photos are left to the next refresh
+    if result["status"] != "success":
+        # Offline or a server error: write anyway, the record is queued and goes up on a later sync
+        _LOGGER.warning(f"Sync before write failed, writing anyway: {result.get('message')}")
+
+
+def _serialized_write(method):
+    @functools.wraps(method)
+    def locked(self, *args, **kwargs):
+        with self._lock:
+            _sync_before_write(self)
+            return method(self, *args, **kwargs)
+    return locked
+
+
 for _name, _method in list(vars(BabyTracker).items()):
-    if callable(_method) and (_name.startswith(("add_", "log_", "delete_", "undo_", "attach_")) or _name in ("authenticate", "sync", "force_resync")):
+    if callable(_method) and _name.startswith(("add_", "log_", "delete_", "undo_", "attach_", "end_")):
+        setattr(BabyTracker, _name, _serialized_write(_method))
+    elif callable(_method) and _name in ("authenticate", "sync", "force_resync"):
         setattr(BabyTracker, _name, _serialized(_method))
