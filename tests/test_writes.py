@@ -414,3 +414,13 @@ def test_a_running_sleep_blocks_any_later_start_even_after_a_diaper(tracker, ser
 def test_half_a_minute_is_a_minute(tracker, server):
     assert tracker.log_sleep_event(TWIN, is_start=True, time=_ago(minutes=5), duration=0.5)["status"] == "success"
     assert server.uploads[-1]["record"]["duration"] == 1
+
+
+def test_a_stopped_sleeps_length_is_uploaded_as_a_whole_number(tracker, server):
+    """The times are REAL columns, so floor division gave 10.0; the app sends an int (review 2026-12-21)."""
+    import time
+    assert tracker.log_sleep_event(AVA, is_start=True, time=_ago(minutes=10, seconds=40))["status"] == "success"
+    time.sleep(1.1)
+    assert tracker.log_sleep_event(AVA, is_start=False, time=_ago(seconds=0))["status"] == "success"
+    duration = server.uploads[-1]["record"]["duration"]
+    assert duration == 10 and type(duration) is int
