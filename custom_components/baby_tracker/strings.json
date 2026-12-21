@@ -325,6 +325,79 @@
       },
       "pumped_milk_inventory": {
         "name": "Pumped milk inventory"
+      },
+      "next_feed": {
+        "name": "Next feed"
+      },
+      "feed_interval": {
+        "name": "Feed interval"
+      },
+      "next_sleep": {
+        "name": "Next sleep"
+      },
+      "expected_wake": {
+        "name": "Expected wake"
+      },
+      "wake_window": {
+        "name": "Wake window"
+      },
+      "intake_24h": {
+        "name": "Intake 24h"
+      },
+      "intake_status": {
+        "name": "Intake status",
+        "state": {
+          "low": "Low",
+          "ok": "OK",
+          "high": "High",
+          "unknown": "Unknown"
+        }
+      },
+      "diaper_adequacy": {
+        "name": "Diaper adequacy",
+        "state": {
+          "ok": "OK",
+          "low": "Low",
+          "unknown": "Unknown"
+        }
+      },
+      "weight_percentile": {
+        "name": "Weight percentile"
+      },
+      "length_percentile": {
+        "name": "Length percentile"
+      },
+      "head_percentile": {
+        "name": "Head percentile"
+      },
+      "weight_gain": {
+        "name": "Weight gain"
+      },
+      "corrected_age": {
+        "name": "Corrected age"
+      },
+      "bedtime_analysis": {
+        "name": "Average bedtime"
+      },
+      "next_breast": {
+        "name": "Which breast next",
+        "state": {
+          "left": "Left",
+          "right": "Right",
+          "unknown": "Unknown"
+        }
+      },
+      "upcoming_milestones": {
+        "name": "Upcoming milestones"
+      },
+      "upcoming_vaccines": {
+        "name": "Upcoming vaccines"
+      },
+      "next_feed_due": {
+        "name": "Next feed due"
+      },
+      "next_feed_baby": {
+        "name": "Next feed baby"
       }
     },
     "switch": {

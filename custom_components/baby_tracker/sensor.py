@@ -78,6 +78,7 @@ from .extra_sensor import (  # Fork
     BabyTrackerExtraSensor,
 )
 from .helpers import volume_parts  # Core PR 4
+from .insight_sensor import INSIGHT_ACCOUNT_SENSORS, INSIGHT_BABY_SENSORS  # Fork
 
 PARALLEL_UPDATES = 0
 
@@ -928,6 +929,7 @@ ACCOUNT_SENSORS: tuple[
     ((LAST_BREAST,), BabyTrackerLastBreastSensor),  # Core PR 7
     ((PUMP_TIMER,), BabyTrackerPumpTimerSensor),  # Core PR 21
     (EXTRA_ACCOUNT_SENSORS, BabyTrackerExtraAccountSensor),  # Fork: extra_sensor.py
+    (INSIGHT_ACCOUNT_SENSORS, BabyTrackerExtraAccountSensor),  # Fork: insight_sensor.py
 )
 BABY_SENSORS: tuple[
     tuple[tuple[SensorEntityDescription, ...], type[BabyTrackerBabyEntity]], ...
@@ -942,6 +944,7 @@ BABY_SENSORS: tuple[
     (LAST_DETAIL_SENSORS, BabyTrackerLastDetailSensor),  # Core PR 4
     (READING_SENSORS, BabyTrackerReadingSensor),  # Core PR 29
     (EXTRA_BABY_SENSORS, BabyTrackerExtraSensor),  # Fork: extra_sensor.py
+    (INSIGHT_BABY_SENSORS, BabyTrackerExtraSensor),  # Fork: insight_sensor.py
 )
 
 

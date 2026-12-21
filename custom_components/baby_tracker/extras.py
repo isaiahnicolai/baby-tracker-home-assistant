@@ -37,6 +37,8 @@ from pybabytracker import (
     numeric_code,
 )
 
+from .predictions import BabyInsights
+
 ML_PER_OZ = 29.5735295625
 
 # Days covered by the feeding, diaper and pump summaries.
@@ -179,6 +181,7 @@ class BabyExtras:
     today_sleep_minutes: int = 0
     pump: PumpSummary = field(default_factory=PumpSummary)
     recent: tuple[Record, ...] = ()
+    insights: BabyInsights | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -287,6 +290,7 @@ def baby_extras(
     today_start: datetime,
     now: datetime,
     today: date,
+    insights: BabyInsights | None = None,
 ) -> BabyExtras:
     """Work out one baby's figures. ``today_start`` is local midnight."""
     mine = [r for r in records if r.baby_id == baby_id and r.time is not None]
@@ -311,6 +315,7 @@ def baby_extras(
                 reverse=True,
             )[:RECENT_COUNT]
         ),
+        insights=insights,
     )
 
 

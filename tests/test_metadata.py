@@ -595,6 +595,26 @@ FORK_SENSOR_NAMES = {
     "account_feeds_today": "Feeds today",
     "last_fed_baby": "Last fed baby",
     "pumped_milk_inventory": "Pumped milk inventory",
+    # insight_sensor.py
+    "next_feed": "Next feed",
+    "feed_interval": "Feed interval",
+    "next_sleep": "Next sleep",
+    "expected_wake": "Expected wake",
+    "wake_window": "Wake window",
+    "intake_24h": "Intake 24h",
+    "intake_status": "Intake status",
+    "diaper_adequacy": "Diaper adequacy",
+    "weight_percentile": "Weight percentile",
+    "length_percentile": "Length percentile",
+    "head_percentile": "Head percentile",
+    "weight_gain": "Weight gain",
+    "corrected_age": "Corrected age",
+    "bedtime_analysis": "Average bedtime",
+    "next_breast": "Which breast next",
+    "upcoming_milestones": "Upcoming milestones",
+    "upcoming_vaccines": "Upcoming vaccines",
+    "next_feed_due": "Next feed due",
+    "next_feed_baby": "Next feed baby",
 }
 
 

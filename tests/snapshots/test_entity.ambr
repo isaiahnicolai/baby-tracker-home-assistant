@@ -155,6 +155,17 @@
       'translation_key': 'photo',
       'unique_id': '22222222-BBBB-4BBB-8BBB-000000000002_photo',
     }),
+    'sensor.baby_one_average_bedtime': dict({
+      'device_identifiers': list([
+        tuple(
+          'baby_tracker',
+          '11111111-AAAA-4AAA-8AAA-000000000001',
+        ),
+      ]),
+      'device_name': 'Baby One',
+      'translation_key': 'bedtime_analysis',
+      'unique_id': '11111111-AAAA-4AAA-8AAA-000000000001_bedtime_analysis',
+    }),
     'sensor.baby_one_bath': dict({
       'device_identifiers': list([
         tuple(
@@ -188,6 +199,17 @@
       'translation_key': 'bottle_volume_today',
       'unique_id': '11111111-AAAA-4AAA-8AAA-000000000001_bottle_volume_today',
     }),
+    'sensor.baby_one_corrected_age': dict({
+      'device_identifiers': list([
+        tuple(
+          'baby_tracker',
+          '11111111-AAAA-4AAA-8AAA-000000000001',
+        ),
+      ]),
+      'device_name': 'Baby One',
+      'translation_key': 'corrected_age',
+      'unique_id': '11111111-AAAA-4AAA-8AAA-000000000001_corrected_age',
+    }),
     'sensor.baby_one_daily_summary': dict({
       'device_identifiers': list([
         tuple(
@@ -198,6 +220,17 @@
       'device_name': 'Baby One',
       'translation_key': 'daily_summary',
       'unique_id': '11111111-AAAA-4AAA-8AAA-000000000001_daily_summary',
+    }),
+    'sensor.baby_one_diaper_adequacy': dict({
+      'device_identifiers': list([
+        tuple(
+          'baby_tracker',
+          '11111111-AAAA-4AAA-8AAA-000000000001',
+        ),
+      ]),
+      'device_name': 'Baby One',
+      'translation_key': 'diaper_adequacy',
+      'unique_id': '11111111-AAAA-4AAA-8AAA-000000000001_diaper_adequacy',
     }),
     'sensor.baby_one_diapers': dict({
       'device_identifiers': list([
@@ -220,6 +253,28 @@
       'device_name': 'Baby One',
       'translation_key': 'diapers_today',
       'unique_id': '11111111-AAAA-4AAA-8AAA-000000000001_diapers_today',
+    }),
+    'sensor.baby_one_expected_wake': dict({
+      'device_identifiers': list([
+        tuple(
+          'baby_tracker',
+          '11111111-AAAA-4AAA-8AAA-000000000001',
+        ),
+      ]),
+      'device_name': 'Baby One',
+      'translation_key': 'expected_wake',
+      'unique_id': '11111111-AAAA-4AAA-8AAA-000000000001_expected_wake',
+    }),
+    'sensor.baby_one_feed_interval': dict({
+      'device_identifiers': list([
+        tuple(
+          'baby_tracker',
+          '11111111-AAAA-4AAA-8AAA-000000000001',
+        ),
+      ]),
+      'device_name': 'Baby One',
+      'translation_key': 'feed_interval',
+      'unique_id': '11111111-AAAA-4AAA-8AAA-000000000001_feed_interval',
     }),
     'sensor.baby_one_feedings': dict({
       'device_identifiers': list([
@@ -254,6 +309,17 @@
       'translation_key': 'head_circumference',
       'unique_id': '11111111-AAAA-4AAA-8AAA-000000000001_head_circumference',
     }),
+    'sensor.baby_one_head_percentile': dict({
+      'device_identifiers': list([
+        tuple(
+          'baby_tracker',
+          '11111111-AAAA-4AAA-8AAA-000000000001',
+        ),
+      ]),
+      'device_name': 'Baby One',
+      'translation_key': 'head_percentile',
+      'unique_id': '11111111-AAAA-4AAA-8AAA-000000000001_head_percentile',
+    }),
     'sensor.baby_one_info': dict({
       'device_identifiers': list([
         tuple(
@@ -264,6 +330,28 @@
       'device_name': 'Baby One',
       'translation_key': 'baby_info',
       'unique_id': '11111111-AAAA-4AAA-8AAA-000000000001_baby_info',
+    }),
+    'sensor.baby_one_intake_24h': dict({
+      'device_identifiers': list([
+        tuple(
+          'baby_tracker',
+          '11111111-AAAA-4AAA-8AAA-000000000001',
+        ),
+      ]),
+      'device_name': 'Baby One',
+      'translation_key': 'intake_24h',
+      'unique_id': '11111111-AAAA-4AAA-8AAA-000000000001_intake_24h',
+    }),
+    'sensor.baby_one_intake_status': dict({
+      'device_identifiers': list([
+        tuple(
+          'baby_tracker',
+          '11111111-AAAA-4AAA-8AAA-000000000001',
+        ),
+      ]),
+      'device_name': 'Baby One',
+      'translation_key': 'intake_status',
+      'unique_id': '11111111-AAAA-4AAA-8AAA-000000000001_intake_status',
     }),
     'sensor.baby_one_last_activity': dict({
       'device_identifiers': list([
@@ -419,6 +507,28 @@
       'translation_key': 'length',
       'unique_id': '11111111-AAAA-4AAA-8AAA-000000000001_length',
     }),
+    'sensor.baby_one_length_percentile': dict({
+      'device_identifiers': list([
+        tuple(
+          'baby_tracker',
+          '11111111-AAAA-4AAA-8AAA-000000000001',
+        ),
+      ]),
+      'device_name': 'Baby One',
+      'translation_key': 'length_percentile',
+      'unique_id': '11111111-AAAA-4AAA-8AAA-000000000001_length_percentile',
+    }),
+    'sensor.baby_one_next_feed': dict({
+      'device_identifiers': list([
+        tuple(
+          'baby_tracker',
+          '11111111-AAAA-4AAA-8AAA-000000000001',
+        ),
+      ]),
+      'device_name': 'Baby One',
+      'translation_key': 'next_feed',
+      'unique_id': '11111111-AAAA-4AAA-8AAA-000000000001_next_feed',
+    }),
     'sensor.baby_one_next_feeding': dict({
       'device_identifiers': list([
         tuple(
@@ -440,6 +550,17 @@
       'device_name': 'Baby One',
       'translation_key': 'next_medicine_dose',
       'unique_id': '11111111-AAAA-4AAA-8AAA-000000000001_next_medicine_dose',
+    }),
+    'sensor.baby_one_next_sleep': dict({
+      'device_identifiers': list([
+        tuple(
+          'baby_tracker',
+          '11111111-AAAA-4AAA-8AAA-000000000001',
+        ),
+      ]),
+      'device_name': 'Baby One',
+      'translation_key': 'next_sleep',
+      'unique_id': '11111111-AAAA-4AAA-8AAA-000000000001_next_sleep',
     }),
     'sensor.baby_one_nursing_left_time': dict({
       'device_identifiers': list([
@@ -551,6 +672,39 @@
       'translation_key': 'time_since_last_feeding',
       'unique_id': '11111111-AAAA-4AAA-8AAA-000000000001_time_since_last_feeding',
     }),
+    'sensor.baby_one_upcoming_milestones': dict({
+      'device_identifiers': list([
+        tuple(
+          'baby_tracker',
+          '11111111-AAAA-4AAA-8AAA-000000000001',
+        ),
+      ]),
+      'device_name': 'Baby One',
+      'translation_key': 'upcoming_milestones',
+      'unique_id': '11111111-AAAA-4AAA-8AAA-000000000001_upcoming_milestones',
+    }),
+    'sensor.baby_one_upcoming_vaccines': dict({
+      'device_identifiers': list([
+        tuple(
+          'baby_tracker',
+          '11111111-AAAA-4AAA-8AAA-000000000001',
+        ),
+      ]),
+      'device_name': 'Baby One',
+      'translation_key': 'upcoming_vaccines',
+      'unique_id': '11111111-AAAA-4AAA-8AAA-000000000001_upcoming_vaccines',
+    }),
+    'sensor.baby_one_wake_window': dict({
+      'device_identifiers': list([
+        tuple(
+          'baby_tracker',
+          '11111111-AAAA-4AAA-8AAA-000000000001',
+        ),
+      ]),
+      'device_name': 'Baby One',
+      'translation_key': 'wake_window',
+      'unique_id': '11111111-AAAA-4AAA-8AAA-000000000001_wake_window',
+    }),
     'sensor.baby_one_weight': dict({
       'device_identifiers': list([
         tuple(
@@ -562,6 +716,28 @@
       'translation_key': 'weight',
       'unique_id': '11111111-AAAA-4AAA-8AAA-000000000001_weight',
     }),
+    'sensor.baby_one_weight_gain': dict({
+      'device_identifiers': list([
+        tuple(
+          'baby_tracker',
+          '11111111-AAAA-4AAA-8AAA-000000000001',
+        ),
+      ]),
+      'device_name': 'Baby One',
+      'translation_key': 'weight_gain',
+      'unique_id': '11111111-AAAA-4AAA-8AAA-000000000001_weight_gain',
+    }),
+    'sensor.baby_one_weight_percentile': dict({
+      'device_identifiers': list([
+        tuple(
+          'baby_tracker',
+          '11111111-AAAA-4AAA-8AAA-000000000001',
+        ),
+      ]),
+      'device_name': 'Baby One',
+      'translation_key': 'weight_percentile',
+      'unique_id': '11111111-AAAA-4AAA-8AAA-000000000001_weight_percentile',
+    }),
     'sensor.baby_one_wet_diapers': dict({
       'device_identifiers': list([
         tuple(
@@ -572,6 +748,17 @@
       'device_name': 'Baby One',
       'translation_key': 'wet_count',
       'unique_id': '11111111-AAAA-4AAA-8AAA-000000000001_wet_count',
+    }),
+    'sensor.baby_one_which_breast_next': dict({
+      'device_identifiers': list([
+        tuple(
+          'baby_tracker',
+          '11111111-AAAA-4AAA-8AAA-000000000001',
+        ),
+      ]),
+      'device_name': 'Baby One',
+      'translation_key': 'next_breast',
+      'unique_id': '11111111-AAAA-4AAA-8AAA-000000000001_next_breast',
     }),
     'sensor.baby_tracker_account_babies_asleep': dict({
       'device_identifiers': list([
@@ -628,6 +815,28 @@
       'translation_key': 'last_pump',
       'unique_id': '<entry>_last_pump',
     }),
+    'sensor.baby_tracker_account_next_feed_baby': dict({
+      'device_identifiers': list([
+        tuple(
+          'baby_tracker',
+          '<entry>_account',
+        ),
+      ]),
+      'device_name': 'Baby Tracker account',
+      'translation_key': 'next_feed_baby',
+      'unique_id': '<entry>_next_feed_baby',
+    }),
+    'sensor.baby_tracker_account_next_feed_due': dict({
+      'device_identifiers': list([
+        tuple(
+          'baby_tracker',
+          '<entry>_account',
+        ),
+      ]),
+      'device_name': 'Baby Tracker account',
+      'translation_key': 'next_feed_due',
+      'unique_id': '<entry>_next_feed_due',
+    }),
     'sensor.baby_tracker_account_pump_timer': dict({
       'device_identifiers': list([
         tuple(
@@ -649,6 +858,17 @@
       'device_name': 'Baby Tracker account',
       'translation_key': 'pumped_milk_inventory',
       'unique_id': '<entry>_pumped_milk_inventory',
+    }),
+    'sensor.baby_two_average_bedtime': dict({
+      'device_identifiers': list([
+        tuple(
+          'baby_tracker',
+          '22222222-BBBB-4BBB-8BBB-000000000002',
+        ),
+      ]),
+      'device_name': 'Baby Two',
+      'translation_key': 'bedtime_analysis',
+      'unique_id': '22222222-BBBB-4BBB-8BBB-000000000002_bedtime_analysis',
     }),
     'sensor.baby_two_bath': dict({
       'device_identifiers': list([
@@ -683,6 +903,17 @@
       'translation_key': 'bottle_volume_today',
       'unique_id': '22222222-BBBB-4BBB-8BBB-000000000002_bottle_volume_today',
     }),
+    'sensor.baby_two_corrected_age': dict({
+      'device_identifiers': list([
+        tuple(
+          'baby_tracker',
+          '22222222-BBBB-4BBB-8BBB-000000000002',
+        ),
+      ]),
+      'device_name': 'Baby Two',
+      'translation_key': 'corrected_age',
+      'unique_id': '22222222-BBBB-4BBB-8BBB-000000000002_corrected_age',
+    }),
     'sensor.baby_two_daily_summary': dict({
       'device_identifiers': list([
         tuple(
@@ -693,6 +924,17 @@
       'device_name': 'Baby Two',
       'translation_key': 'daily_summary',
       'unique_id': '22222222-BBBB-4BBB-8BBB-000000000002_daily_summary',
+    }),
+    'sensor.baby_two_diaper_adequacy': dict({
+      'device_identifiers': list([
+        tuple(
+          'baby_tracker',
+          '22222222-BBBB-4BBB-8BBB-000000000002',
+        ),
+      ]),
+      'device_name': 'Baby Two',
+      'translation_key': 'diaper_adequacy',
+      'unique_id': '22222222-BBBB-4BBB-8BBB-000000000002_diaper_adequacy',
     }),
     'sensor.baby_two_diapers': dict({
       'device_identifiers': list([
@@ -715,6 +957,28 @@
       'device_name': 'Baby Two',
       'translation_key': 'diapers_today',
       'unique_id': '22222222-BBBB-4BBB-8BBB-000000000002_diapers_today',
+    }),
+    'sensor.baby_two_expected_wake': dict({
+      'device_identifiers': list([
+        tuple(
+          'baby_tracker',
+          '22222222-BBBB-4BBB-8BBB-000000000002',
+        ),
+      ]),
+      'device_name': 'Baby Two',
+      'translation_key': 'expected_wake',
+      'unique_id': '22222222-BBBB-4BBB-8BBB-000000000002_expected_wake',
+    }),
+    'sensor.baby_two_feed_interval': dict({
+      'device_identifiers': list([
+        tuple(
+          'baby_tracker',
+          '22222222-BBBB-4BBB-8BBB-000000000002',
+        ),
+      ]),
+      'device_name': 'Baby Two',
+      'translation_key': 'feed_interval',
+      'unique_id': '22222222-BBBB-4BBB-8BBB-000000000002_feed_interval',
     }),
     'sensor.baby_two_feedings': dict({
       'device_identifiers': list([
@@ -749,6 +1013,17 @@
       'translation_key': 'head_circumference',
       'unique_id': '22222222-BBBB-4BBB-8BBB-000000000002_head_circumference',
     }),
+    'sensor.baby_two_head_percentile': dict({
+      'device_identifiers': list([
+        tuple(
+          'baby_tracker',
+          '22222222-BBBB-4BBB-8BBB-000000000002',
+        ),
+      ]),
+      'device_name': 'Baby Two',
+      'translation_key': 'head_percentile',
+      'unique_id': '22222222-BBBB-4BBB-8BBB-000000000002_head_percentile',
+    }),
     'sensor.baby_two_info': dict({
       'device_identifiers': list([
         tuple(
@@ -759,6 +1034,28 @@
       'device_name': 'Baby Two',
       'translation_key': 'baby_info',
       'unique_id': '22222222-BBBB-4BBB-8BBB-000000000002_baby_info',
+    }),
+    'sensor.baby_two_intake_24h': dict({
+      'device_identifiers': list([
+        tuple(
+          'baby_tracker',
+          '22222222-BBBB-4BBB-8BBB-000000000002',
+        ),
+      ]),
+      'device_name': 'Baby Two',
+      'translation_key': 'intake_24h',
+      'unique_id': '22222222-BBBB-4BBB-8BBB-000000000002_intake_24h',
+    }),
+    'sensor.baby_two_intake_status': dict({
+      'device_identifiers': list([
+        tuple(
+          'baby_tracker',
+          '22222222-BBBB-4BBB-8BBB-000000000002',
+        ),
+      ]),
+      'device_name': 'Baby Two',
+      'translation_key': 'intake_status',
+      'unique_id': '22222222-BBBB-4BBB-8BBB-000000000002_intake_status',
     }),
     'sensor.baby_two_last_activity': dict({
       'device_identifiers': list([
@@ -914,6 +1211,28 @@
       'translation_key': 'length',
       'unique_id': '22222222-BBBB-4BBB-8BBB-000000000002_length',
     }),
+    'sensor.baby_two_length_percentile': dict({
+      'device_identifiers': list([
+        tuple(
+          'baby_tracker',
+          '22222222-BBBB-4BBB-8BBB-000000000002',
+        ),
+      ]),
+      'device_name': 'Baby Two',
+      'translation_key': 'length_percentile',
+      'unique_id': '22222222-BBBB-4BBB-8BBB-000000000002_length_percentile',
+    }),
+    'sensor.baby_two_next_feed': dict({
+      'device_identifiers': list([
+        tuple(
+          'baby_tracker',
+          '22222222-BBBB-4BBB-8BBB-000000000002',
+        ),
+      ]),
+      'device_name': 'Baby Two',
+      'translation_key': 'next_feed',
+      'unique_id': '22222222-BBBB-4BBB-8BBB-000000000002_next_feed',
+    }),
     'sensor.baby_two_next_feeding': dict({
       'device_identifiers': list([
         tuple(
@@ -935,6 +1254,17 @@
       'device_name': 'Baby Two',
       'translation_key': 'next_medicine_dose',
       'unique_id': '22222222-BBBB-4BBB-8BBB-000000000002_next_medicine_dose',
+    }),
+    'sensor.baby_two_next_sleep': dict({
+      'device_identifiers': list([
+        tuple(
+          'baby_tracker',
+          '22222222-BBBB-4BBB-8BBB-000000000002',
+        ),
+      ]),
+      'device_name': 'Baby Two',
+      'translation_key': 'next_sleep',
+      'unique_id': '22222222-BBBB-4BBB-8BBB-000000000002_next_sleep',
     }),
     'sensor.baby_two_nursing_left_time': dict({
       'device_identifiers': list([
@@ -1046,6 +1376,39 @@
       'translation_key': 'time_since_last_feeding',
       'unique_id': '22222222-BBBB-4BBB-8BBB-000000000002_time_since_last_feeding',
     }),
+    'sensor.baby_two_upcoming_milestones': dict({
+      'device_identifiers': list([
+        tuple(
+          'baby_tracker',
+          '22222222-BBBB-4BBB-8BBB-000000000002',
+        ),
+      ]),
+      'device_name': 'Baby Two',
+      'translation_key': 'upcoming_milestones',
+      'unique_id': '22222222-BBBB-4BBB-8BBB-000000000002_upcoming_milestones',
+    }),
+    'sensor.baby_two_upcoming_vaccines': dict({
+      'device_identifiers': list([
+        tuple(
+          'baby_tracker',
+          '22222222-BBBB-4BBB-8BBB-000000000002',
+        ),
+      ]),
+      'device_name': 'Baby Two',
+      'translation_key': 'upcoming_vaccines',
+      'unique_id': '22222222-BBBB-4BBB-8BBB-000000000002_upcoming_vaccines',
+    }),
+    'sensor.baby_two_wake_window': dict({
+      'device_identifiers': list([
+        tuple(
+          'baby_tracker',
+          '22222222-BBBB-4BBB-8BBB-000000000002',
+        ),
+      ]),
+      'device_name': 'Baby Two',
+      'translation_key': 'wake_window',
+      'unique_id': '22222222-BBBB-4BBB-8BBB-000000000002_wake_window',
+    }),
     'sensor.baby_two_weight': dict({
       'device_identifiers': list([
         tuple(
@@ -1057,6 +1420,28 @@
       'translation_key': 'weight',
       'unique_id': '22222222-BBBB-4BBB-8BBB-000000000002_weight',
     }),
+    'sensor.baby_two_weight_gain': dict({
+      'device_identifiers': list([
+        tuple(
+          'baby_tracker',
+          '22222222-BBBB-4BBB-8BBB-000000000002',
+        ),
+      ]),
+      'device_name': 'Baby Two',
+      'translation_key': 'weight_gain',
+      'unique_id': '22222222-BBBB-4BBB-8BBB-000000000002_weight_gain',
+    }),
+    'sensor.baby_two_weight_percentile': dict({
+      'device_identifiers': list([
+        tuple(
+          'baby_tracker',
+          '22222222-BBBB-4BBB-8BBB-000000000002',
+        ),
+      ]),
+      'device_name': 'Baby Two',
+      'translation_key': 'weight_percentile',
+      'unique_id': '22222222-BBBB-4BBB-8BBB-000000000002_weight_percentile',
+    }),
     'sensor.baby_two_wet_diapers': dict({
       'device_identifiers': list([
         tuple(
@@ -1067,6 +1452,17 @@
       'device_name': 'Baby Two',
       'translation_key': 'wet_count',
       'unique_id': '22222222-BBBB-4BBB-8BBB-000000000002_wet_count',
+    }),
+    'sensor.baby_two_which_breast_next': dict({
+      'device_identifiers': list([
+        tuple(
+          'baby_tracker',
+          '22222222-BBBB-4BBB-8BBB-000000000002',
+        ),
+      ]),
+      'device_name': 'Baby Two',
+      'translation_key': 'next_breast',
+      'unique_id': '22222222-BBBB-4BBB-8BBB-000000000002_next_breast',
     }),
     'switch.baby_one_nursing_left': dict({
       'device_identifiers': list([

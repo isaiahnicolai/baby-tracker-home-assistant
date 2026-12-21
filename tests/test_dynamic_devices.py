@@ -18,6 +18,10 @@ from custom_components.baby_tracker.const import (
     DOMAIN,
 )
 from custom_components.baby_tracker.extra_sensor import EXTRA_ACCOUNT_SENSORS, EXTRA_BABY_SENSORS
+from custom_components.baby_tracker.insight_sensor import (
+    INSIGHT_ACCOUNT_SENSORS,
+    INSIGHT_BABY_SENSORS,
+)
 
 from . import NOW, get_baby_device, tick
 from .factories import (
@@ -85,8 +89,8 @@ PER_BABY += 2
 # And last temperature, weight, length, and head circumference sensors.
 PER_BABY += 4
 # Fork: and this fork's sensors (extra_sensor.py).
-PER_BABY += len(EXTRA_BABY_SENSORS)
-ACCOUNT_READINGS = 3 + len(EXTRA_ACCOUNT_SENSORS)
+PER_BABY += len(EXTRA_BABY_SENSORS) + len(INSIGHT_BABY_SENSORS)
+ACCOUNT_READINGS = 3 + len(EXTRA_ACCOUNT_SENSORS) + len(INSIGHT_ACCOUNT_SENSORS)
 
 
 # The buttons share each baby's device, so entity counts here look at readings only.

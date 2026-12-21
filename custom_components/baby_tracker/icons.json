@@ -164,6 +164,67 @@
       },
       "pumped_milk_inventory": {
         "default": "mdi:fridge-outline"
+      },
+      "next_feed": {
+        "default": "mdi:baby-bottle"
+      },
+      "feed_interval": {
+        "default": "mdi:timer-sync-outline"
+      },
+      "next_sleep": {
+        "default": "mdi:sleep"
+      },
+      "expected_wake": {
+        "default": "mdi:alarm"
+      },
+      "wake_window": {
+        "default": "mdi:timer-sand"
+      },
+      "intake_24h": {
+        "default": "mdi:baby-bottle-outline"
+      },
+      "intake_status": {
+        "default": "mdi:scale-balance"
+      },
+      "diaper_adequacy": {
+        "default": "mdi:baby-face-outline"
+      },
+      "weight_percentile": {
+        "default": "mdi:scale-bathroom"
+      },
+      "length_percentile": {
+        "default": "mdi:human-male-height"
+      },
+      "head_percentile": {
+        "default": "mdi:head"
+      },
+      "weight_gain": {
+        "default": "mdi:trending-up"
+      },
+      "corrected_age": {
+        "default": "mdi:calendar-clock"
+      },
+      "bedtime_analysis": {
+        "default": "mdi:weather-night"
+      },
+      "next_breast": {
+        "default": "mdi:human-female",
+        "state": {
+          "left": "mdi:arrow-left-bold-circle-outline",
+          "right": "mdi:arrow-right-bold-circle-outline"
+        }
+      },
+      "upcoming_milestones": {
+        "default": "mdi:star-circle-outline"
+      },
+      "upcoming_vaccines": {
+        "default": "mdi:needle"
+      },
+      "next_feed_due": {
+        "default": "mdi:baby-bottle"
+      },
+      "next_feed_baby": {
+        "default": "mdi:account-child"
       }
     },
     "switch": {

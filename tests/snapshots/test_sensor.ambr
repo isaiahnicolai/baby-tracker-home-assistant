@@ -1,4 +1,61 @@
 # serializer version: 1
+# name: test_sensors[sensor.baby_one_average_bedtime-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ANY>,
+    'device_class': None,
+    'device_id': <ANY>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': None,
+    'entity_id': 'sensor.baby_one_average_bedtime',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Average bedtime',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Average bedtime',
+    'platform': 'baby_tracker',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'bedtime_analysis',
+    'unique_id': '11111111-AAAA-4AAA-8AAA-000000000001_bedtime_analysis',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_sensors[sensor.baby_one_average_bedtime-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      'avg_bedtime_minutes': None,
+      'avg_sleep_duration_hours': None,
+      'avg_wake_time': None,
+      'avg_wake_time_minutes': None,
+      'days_analyzed': 0,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Baby One Average bedtime',
+      'per_day': list([
+      ]),
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.baby_one_average_bedtime',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
+  })
+# ---
 # name: test_sensors[sensor.baby_one_bath-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
@@ -176,6 +233,62 @@
     'state': '208.29',
   })
 # ---
+# name: test_sensors[sensor.baby_one_corrected_age-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ANY>,
+    'device_class': None,
+    'device_id': <ANY>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
+    'entity_id': 'sensor.baby_one_corrected_age',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Corrected age',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Corrected age',
+    'platform': 'baby_tracker',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'corrected_age',
+    'unique_id': '11111111-AAAA-4AAA-8AAA-000000000001_corrected_age',
+    'unit_of_measurement': <UnitOfTime.DAYS: 'd'>,
+  })
+# ---
+# name: test_sensors[sensor.baby_one_corrected_age-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      'chronological_days': 54,
+      'corrected_months': 1.77,
+      'correction_applied': False,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Baby One Corrected age',
+      'gestation_days': None,
+      'premature': False,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfTime.DAYS: 'd'>,
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.baby_one_corrected_age',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': '54',
+  })
+# ---
 # name: test_sensors[sensor.baby_one_daily_summary-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
@@ -234,6 +347,72 @@
     'last_reported': <ANY>,
     'last_updated': <ANY>,
     'state': '3',
+  })
+# ---
+# name: test_sensors[sensor.baby_one_diaper_adequacy-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
+        'ok',
+        'low',
+        'unknown',
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ANY>,
+    'device_class': None,
+    'device_id': <ANY>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': None,
+    'entity_id': 'sensor.baby_one_diaper_adequacy',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Diaper adequacy',
+    'options': dict({
+    }),
+    'original_device_class': <SensorDeviceClass.ENUM: 'enum'>,
+    'original_icon': None,
+    'original_name': 'Diaper adequacy',
+    'platform': 'baby_tracker',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'diaper_adequacy',
+    'unique_id': '11111111-AAAA-4AAA-8AAA-000000000001_diaper_adequacy',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_sensors[sensor.baby_one_diaper_adequacy-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'enum',
+      'dirty_count': 0,
+      'expected_min_wet': 6,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Baby One Diaper adequacy',
+      'note': 'Infrequent stools are normal after 6 weeks',
+      <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
+        'ok',
+        'low',
+        'unknown',
+      ]),
+      'wet_count': 1,
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.baby_one_diaper_adequacy',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'low',
   })
 # ---
 # name: test_sensors[sensor.baby_one_diapers-entry]
@@ -348,6 +527,122 @@
     'last_reported': <ANY>,
     'last_updated': <ANY>,
     'state': '1',
+  })
+# ---
+# name: test_sensors[sensor.baby_one_expected_wake-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ANY>,
+    'device_class': None,
+    'device_id': <ANY>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': None,
+    'entity_id': 'sensor.baby_one_expected_wake',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Expected wake',
+    'options': dict({
+    }),
+    'original_device_class': <SensorDeviceClass.TIMESTAMP: 'timestamp'>,
+    'original_icon': None,
+    'original_name': 'Expected wake',
+    'platform': 'baby_tracker',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'expected_wake',
+    'unique_id': '11111111-AAAA-4AAA-8AAA-000000000001_expected_wake',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_sensors[sensor.baby_one_expected_wake-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      'asleep_since': None,
+      'basis': 'age_default',
+      'bucket': 'day',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'timestamp',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Baby One Expected wake',
+      'sample_count': 0,
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.baby_one_expected_wake',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
+  })
+# ---
+# name: test_sensors[sensor.baby_one_feed_interval-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ANY>,
+    'device_class': None,
+    'device_id': <ANY>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': None,
+    'entity_id': 'sensor.baby_one_feed_interval',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Feed interval',
+    'options': dict({
+      'sensor': dict({
+        'suggested_display_precision': 1,
+      }),
+    }),
+    'original_device_class': <SensorDeviceClass.DURATION: 'duration'>,
+    'original_icon': None,
+    'original_name': 'Feed interval',
+    'platform': 'baby_tracker',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'feed_interval',
+    'unique_id': '11111111-AAAA-4AAA-8AAA-000000000001_feed_interval',
+    'unit_of_measurement': <UnitOfTime.HOURS: 'h'>,
+  })
+# ---
+# name: test_sensors[sensor.baby_one_feed_interval-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      'basis': 'age_default',
+      'bucket': 'day',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'duration',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Baby One Feed interval',
+      'sample_count': 1,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfTime.HOURS: 'h'>,
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.baby_one_feed_interval',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': '3.0',
   })
 # ---
 # name: test_sensors[sensor.baby_one_feedings-entry]
@@ -527,6 +822,63 @@
     'state': 'unknown',
   })
 # ---
+# name: test_sensors[sensor.baby_one_head_percentile-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ANY>,
+    'device_class': None,
+    'device_id': <ANY>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': None,
+    'entity_id': 'sensor.baby_one_head_percentile',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Head percentile',
+    'options': dict({
+      'sensor': dict({
+        'suggested_display_precision': 0,
+      }),
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Head percentile',
+    'platform': 'baby_tracker',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'head_percentile',
+    'unique_id': '11111111-AAAA-4AAA-8AAA-000000000001_head_percentile',
+    'unit_of_measurement': '%',
+  })
+# ---
+# name: test_sensors[sensor.baby_one_head_percentile-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Baby One Head percentile',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: '%',
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.baby_one_head_percentile',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
+  })
+# ---
 # name: test_sensors[sensor.baby_one_info-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
@@ -583,6 +935,136 @@
     'last_reported': <ANY>,
     'last_updated': <ANY>,
     'state': '1 month',
+  })
+# ---
+# name: test_sensors[sensor.baby_one_intake_24h-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ANY>,
+    'device_class': None,
+    'device_id': <ANY>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': None,
+    'entity_id': 'sensor.baby_one_intake_24h',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Intake 24h',
+    'options': dict({
+      'sensor': dict({
+        'suggested_display_precision': 1,
+      }),
+    }),
+    'original_device_class': <SensorDeviceClass.VOLUME_STORAGE: 'volume_storage'>,
+    'original_icon': None,
+    'original_name': 'Intake 24h',
+    'platform': 'baby_tracker',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'intake_24h',
+    'unique_id': '11111111-AAAA-4AAA-8AAA-000000000001_intake_24h',
+    'unit_of_measurement': <UnitOfVolume.MILLILITERS: 'mL'>,
+  })
+# ---
+# name: test_sensors[sensor.baby_one_intake_24h-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      'bottle_feeds': 2,
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'volume_storage',
+      'expected_max_ml': None,
+      'expected_min_ml': None,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Baby One Intake 24h',
+      'ml_per_kg': None,
+      'nursing_feeds': 1,
+      'reason': 'No weight recorded',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      'status': 'unknown',
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfVolume.MILLILITERS: 'mL'>,
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.baby_one_intake_24h',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': '208.3',
+  })
+# ---
+# name: test_sensors[sensor.baby_one_intake_status-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
+        'low',
+        'ok',
+        'high',
+        'unknown',
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ANY>,
+    'device_class': None,
+    'device_id': <ANY>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': None,
+    'entity_id': 'sensor.baby_one_intake_status',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Intake status',
+    'options': dict({
+    }),
+    'original_device_class': <SensorDeviceClass.ENUM: 'enum'>,
+    'original_icon': None,
+    'original_name': 'Intake status',
+    'platform': 'baby_tracker',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'intake_status',
+    'unique_id': '11111111-AAAA-4AAA-8AAA-000000000001_intake_status',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_sensors[sensor.baby_one_intake_status-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'enum',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Baby One Intake status',
+      <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
+        'low',
+        'ok',
+        'high',
+        'unknown',
+      ]),
+      'reason': 'No weight recorded',
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.baby_one_intake_status',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
   })
 # ---
 # name: test_sensors[sensor.baby_one_last_activity-entry]
@@ -1335,6 +1817,122 @@
     'state': 'unknown',
   })
 # ---
+# name: test_sensors[sensor.baby_one_length_percentile-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ANY>,
+    'device_class': None,
+    'device_id': <ANY>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': None,
+    'entity_id': 'sensor.baby_one_length_percentile',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Length percentile',
+    'options': dict({
+      'sensor': dict({
+        'suggested_display_precision': 0,
+      }),
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Length percentile',
+    'platform': 'baby_tracker',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'length_percentile',
+    'unique_id': '11111111-AAAA-4AAA-8AAA-000000000001_length_percentile',
+    'unit_of_measurement': '%',
+  })
+# ---
+# name: test_sensors[sensor.baby_one_length_percentile-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Baby One Length percentile',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: '%',
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.baby_one_length_percentile',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
+  })
+# ---
+# name: test_sensors[sensor.baby_one_next_feed-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ANY>,
+    'device_class': None,
+    'device_id': <ANY>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': None,
+    'entity_id': 'sensor.baby_one_next_feed',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Next feed',
+    'options': dict({
+    }),
+    'original_device_class': <SensorDeviceClass.TIMESTAMP: 'timestamp'>,
+    'original_icon': None,
+    'original_name': 'Next feed',
+    'platform': 'baby_tracker',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'next_feed',
+    'unique_id': '11111111-AAAA-4AAA-8AAA-000000000001_next_feed',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_sensors[sensor.baby_one_next_feed-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      'basis': 'age_default',
+      'bucket': 'day',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'timestamp',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Baby One Next feed',
+      'interval_hours': 3.0,
+      'last_feed_at': '2026-10-25T13:00:00+00:00',
+      'max_gap_hours': 5.0,
+      'overdue': False,
+      'sample_count': 1,
+      'wake_by': '2026-10-25T18:00:00+00:00',
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.baby_one_next_feed',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': '2026-10-25T16:00:00+00:00',
+  })
+# ---
 # name: test_sensors[sensor.baby_one_next_feeding-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
@@ -1449,6 +2047,66 @@
     'last_reported': <ANY>,
     'last_updated': <ANY>,
     'state': 'unknown',
+  })
+# ---
+# name: test_sensors[sensor.baby_one_next_sleep-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ANY>,
+    'device_class': None,
+    'device_id': <ANY>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': None,
+    'entity_id': 'sensor.baby_one_next_sleep',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Next sleep',
+    'options': dict({
+    }),
+    'original_device_class': <SensorDeviceClass.TIMESTAMP: 'timestamp'>,
+    'original_icon': None,
+    'original_name': 'Next sleep',
+    'platform': 'baby_tracker',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'next_sleep',
+    'unique_id': '11111111-AAAA-4AAA-8AAA-000000000001_next_sleep',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_sensors[sensor.baby_one_next_sleep-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      'awake_since': '2026-10-25T14:15:00+00:00',
+      'basis': 'age_default',
+      'bucket': 'day',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'timestamp',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Baby One Next sleep',
+      'max_awake_hours': 1.5,
+      'overdue': False,
+      'sample_count': 0,
+      'wake_window_hours': 1.25,
+      'window_max_hours': 1.5,
+      'window_min_hours': 1.0,
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.baby_one_next_sleep',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': '2026-10-25T15:30:00+00:00',
   })
 # ---
 # name: test_sensors[sensor.baby_one_nursing_left_time-entry]
@@ -2056,6 +2714,255 @@
     'state': '120',
   })
 # ---
+# name: test_sensors[sensor.baby_one_upcoming_milestones-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ANY>,
+    'device_class': None,
+    'device_id': <ANY>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': None,
+    'entity_id': 'sensor.baby_one_upcoming_milestones',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Upcoming milestones',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Upcoming milestones',
+    'platform': 'baby_tracker',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'upcoming_milestones',
+    'unique_id': '11111111-AAAA-4AAA-8AAA-000000000001_upcoming_milestones',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_sensors[sensor.baby_one_upcoming_milestones-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      'count': 20,
+      'for_age_months': 0,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Baby One Upcoming milestones',
+      'upcoming': list([
+        dict({
+          'for_age_months': 0,
+          'name': 'Babbles',
+        }),
+        dict({
+          'for_age_months': 0,
+          'name': 'Back home',
+        }),
+        dict({
+          'for_age_months': 0,
+          'name': 'Claps Hand',
+        }),
+        dict({
+          'for_age_months': 0,
+          'name': 'First smile',
+        }),
+        dict({
+          'for_age_months': 0,
+          'name': 'First steps',
+        }),
+        dict({
+          'for_age_months': 0,
+          'name': 'First tooth',
+        }),
+        dict({
+          'for_age_months': 0,
+          'name': 'First word',
+        }),
+        dict({
+          'for_age_months': 0,
+          'name': 'Holds head steady',
+        }),
+        dict({
+          'for_age_months': 0,
+          'name': 'Laughs out loud',
+        }),
+        dict({
+          'for_age_months': 0,
+          'name': 'Raise head',
+        }),
+      ]),
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.baby_one_upcoming_milestones',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'Babbles',
+  })
+# ---
+# name: test_sensors[sensor.baby_one_upcoming_vaccines-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ANY>,
+    'device_class': None,
+    'device_id': <ANY>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': None,
+    'entity_id': 'sensor.baby_one_upcoming_vaccines',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Upcoming vaccines',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Upcoming vaccines',
+    'platform': 'baby_tracker',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'upcoming_vaccines',
+    'unique_id': '11111111-AAAA-4AAA-8AAA-000000000001_upcoming_vaccines',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_sensors[sensor.baby_one_upcoming_vaccines-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      'count': 10,
+      'for_age_months': 0,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Baby One Upcoming vaccines',
+      'upcoming': list([
+        dict({
+          'for_age_months': 0,
+          'name': 'DTaP',
+        }),
+        dict({
+          'for_age_months': 0,
+          'name': 'Hep A',
+        }),
+        dict({
+          'for_age_months': 0,
+          'name': 'HepB',
+        }),
+        dict({
+          'for_age_months': 0,
+          'name': 'Hib',
+        }),
+        dict({
+          'for_age_months': 0,
+          'name': 'Influenza',
+        }),
+        dict({
+          'for_age_months': 0,
+          'name': 'IPV',
+        }),
+        dict({
+          'for_age_months': 0,
+          'name': 'MMR',
+        }),
+        dict({
+          'for_age_months': 0,
+          'name': 'PCV',
+        }),
+        dict({
+          'for_age_months': 0,
+          'name': 'RV',
+        }),
+        dict({
+          'for_age_months': 0,
+          'name': 'Varicella',
+        }),
+      ]),
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.baby_one_upcoming_vaccines',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'DTaP',
+  })
+# ---
+# name: test_sensors[sensor.baby_one_wake_window-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ANY>,
+    'device_class': None,
+    'device_id': <ANY>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': None,
+    'entity_id': 'sensor.baby_one_wake_window',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Wake window',
+    'options': dict({
+      'sensor': dict({
+        'suggested_display_precision': 1,
+      }),
+    }),
+    'original_device_class': <SensorDeviceClass.DURATION: 'duration'>,
+    'original_icon': None,
+    'original_name': 'Wake window',
+    'platform': 'baby_tracker',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'wake_window',
+    'unique_id': '11111111-AAAA-4AAA-8AAA-000000000001_wake_window',
+    'unit_of_measurement': <UnitOfTime.HOURS: 'h'>,
+  })
+# ---
+# name: test_sensors[sensor.baby_one_wake_window-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      'basis': 'age_default',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'duration',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Baby One Wake window',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfTime.HOURS: 'h'>,
+      'window_max_hours': 1.5,
+      'window_min_hours': 1.0,
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.baby_one_wake_window',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': '1.25',
+  })
+# ---
 # name: test_sensors[sensor.baby_one_weight-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
@@ -2118,6 +3025,120 @@
     'state': 'unknown',
   })
 # ---
+# name: test_sensors[sensor.baby_one_weight_gain-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ANY>,
+    'device_class': None,
+    'device_id': <ANY>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': None,
+    'entity_id': 'sensor.baby_one_weight_gain',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Weight gain',
+    'options': dict({
+      'sensor': dict({
+        'suggested_display_precision': 0,
+      }),
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Weight gain',
+    'platform': 'baby_tracker',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'weight_gain',
+    'unique_id': '11111111-AAAA-4AAA-8AAA-000000000001_weight_gain',
+    'unit_of_measurement': 'g/d',
+  })
+# ---
+# name: test_sensors[sensor.baby_one_weight_gain-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Baby One Weight gain',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: 'g/d',
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.baby_one_weight_gain',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
+  })
+# ---
+# name: test_sensors[sensor.baby_one_weight_percentile-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ANY>,
+    'device_class': None,
+    'device_id': <ANY>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': None,
+    'entity_id': 'sensor.baby_one_weight_percentile',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Weight percentile',
+    'options': dict({
+      'sensor': dict({
+        'suggested_display_precision': 0,
+      }),
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Weight percentile',
+    'platform': 'baby_tracker',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'weight_percentile',
+    'unique_id': '11111111-AAAA-4AAA-8AAA-000000000001_weight_percentile',
+    'unit_of_measurement': '%',
+  })
+# ---
+# name: test_sensors[sensor.baby_one_weight_percentile-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Baby One Weight percentile',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: '%',
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.baby_one_weight_percentile',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
+  })
+# ---
 # name: test_sensors[sensor.baby_one_wet_diapers-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
@@ -2174,6 +3195,71 @@
     'last_reported': <ANY>,
     'last_updated': <ANY>,
     'state': '1',
+  })
+# ---
+# name: test_sensors[sensor.baby_one_which_breast_next-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
+        'left',
+        'right',
+        'unknown',
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ANY>,
+    'device_class': None,
+    'device_id': <ANY>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': None,
+    'entity_id': 'sensor.baby_one_which_breast_next',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Which breast next',
+    'options': dict({
+    }),
+    'original_device_class': <SensorDeviceClass.ENUM: 'enum'>,
+    'original_icon': None,
+    'original_name': 'Which breast next',
+    'platform': 'baby_tracker',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'next_breast',
+    'unique_id': '11111111-AAAA-4AAA-8AAA-000000000001_next_breast',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_sensors[sensor.baby_one_which_breast_next-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'enum',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Baby One Which breast next',
+      'last_side': 'unknown',
+      'last_time': '2026-10-25T14:30:00+00:00',
+      'last_type': 'pump',
+      <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
+        'left',
+        'right',
+        'unknown',
+      ]),
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.baby_one_which_breast_next',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
   })
 # ---
 # name: test_sensors[sensor.baby_tracker_account_babies_asleep-entry]
@@ -2466,6 +3552,112 @@
     'state': '2026-10-25T14:30:00+00:00',
   })
 # ---
+# name: test_sensors[sensor.baby_tracker_account_next_feed_baby-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ANY>,
+    'device_class': None,
+    'device_id': <ANY>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': None,
+    'entity_id': 'sensor.baby_tracker_account_next_feed_baby',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Next feed baby',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Next feed baby',
+    'platform': 'baby_tracker',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'next_feed_baby',
+    'unique_id': '01TESTENTRY0000000000000000_next_feed_baby',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_sensors[sensor.baby_tracker_account_next_feed_baby-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Baby Tracker account Next feed baby',
+      'predicted_at': '2026-10-25T16:00:00+00:00',
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.baby_tracker_account_next_feed_baby',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'Baby One',
+  })
+# ---
+# name: test_sensors[sensor.baby_tracker_account_next_feed_due-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ANY>,
+    'device_class': None,
+    'device_id': <ANY>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': None,
+    'entity_id': 'sensor.baby_tracker_account_next_feed_due',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Next feed due',
+    'options': dict({
+    }),
+    'original_device_class': <SensorDeviceClass.TIMESTAMP: 'timestamp'>,
+    'original_icon': None,
+    'original_name': 'Next feed due',
+    'platform': 'baby_tracker',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'next_feed_due',
+    'unique_id': '01TESTENTRY0000000000000000_next_feed_due',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_sensors[sensor.baby_tracker_account_next_feed_due-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      'baby': 'Baby One',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'timestamp',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Baby Tracker account Next feed due',
+      'predictions': dict({
+        'Baby One': '2026-10-25T16:00:00+00:00',
+      }),
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.baby_tracker_account_next_feed_due',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': '2026-10-25T16:00:00+00:00',
+  })
+# ---
 # name: test_sensors[sensor.baby_tracker_account_pump_timer-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
@@ -2575,6 +3767,63 @@
     'last_reported': <ANY>,
     'last_updated': <ANY>,
     'state': '57.9',
+  })
+# ---
+# name: test_sensors[sensor.baby_two_average_bedtime-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ANY>,
+    'device_class': None,
+    'device_id': <ANY>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': None,
+    'entity_id': 'sensor.baby_two_average_bedtime',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Average bedtime',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Average bedtime',
+    'platform': 'baby_tracker',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'bedtime_analysis',
+    'unique_id': '22222222-BBBB-4BBB-8BBB-000000000002_bedtime_analysis',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_sensors[sensor.baby_two_average_bedtime-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      'avg_bedtime_minutes': None,
+      'avg_sleep_duration_hours': None,
+      'avg_wake_time': None,
+      'avg_wake_time_minutes': None,
+      'days_analyzed': 0,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Baby Two Average bedtime',
+      'per_day': list([
+      ]),
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.baby_two_average_bedtime',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
   })
 # ---
 # name: test_sensors[sensor.baby_two_bath-entry]
@@ -2754,6 +4003,62 @@
     'state': '0.0',
   })
 # ---
+# name: test_sensors[sensor.baby_two_corrected_age-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ANY>,
+    'device_class': None,
+    'device_id': <ANY>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
+    'entity_id': 'sensor.baby_two_corrected_age',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Corrected age',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Corrected age',
+    'platform': 'baby_tracker',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'corrected_age',
+    'unique_id': '22222222-BBBB-4BBB-8BBB-000000000002_corrected_age',
+    'unit_of_measurement': <UnitOfTime.DAYS: 'd'>,
+  })
+# ---
+# name: test_sensors[sensor.baby_two_corrected_age-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      'chronological_days': 54,
+      'corrected_months': 1.77,
+      'correction_applied': False,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Baby Two Corrected age',
+      'gestation_days': None,
+      'premature': False,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfTime.DAYS: 'd'>,
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.baby_two_corrected_age',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': '54',
+  })
+# ---
 # name: test_sensors[sensor.baby_two_daily_summary-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
@@ -2812,6 +4117,72 @@
     'last_reported': <ANY>,
     'last_updated': <ANY>,
     'state': '0',
+  })
+# ---
+# name: test_sensors[sensor.baby_two_diaper_adequacy-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
+        'ok',
+        'low',
+        'unknown',
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ANY>,
+    'device_class': None,
+    'device_id': <ANY>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': None,
+    'entity_id': 'sensor.baby_two_diaper_adequacy',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Diaper adequacy',
+    'options': dict({
+    }),
+    'original_device_class': <SensorDeviceClass.ENUM: 'enum'>,
+    'original_icon': None,
+    'original_name': 'Diaper adequacy',
+    'platform': 'baby_tracker',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'diaper_adequacy',
+    'unique_id': '22222222-BBBB-4BBB-8BBB-000000000002_diaper_adequacy',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_sensors[sensor.baby_two_diaper_adequacy-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'enum',
+      'dirty_count': 1,
+      'expected_min_wet': 6,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Baby Two Diaper adequacy',
+      'note': 'Infrequent stools are normal after 6 weeks',
+      <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
+        'ok',
+        'low',
+        'unknown',
+      ]),
+      'wet_count': 0,
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.baby_two_diaper_adequacy',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'low',
   })
 # ---
 # name: test_sensors[sensor.baby_two_diapers-entry]
@@ -2926,6 +4297,122 @@
     'last_reported': <ANY>,
     'last_updated': <ANY>,
     'state': '1',
+  })
+# ---
+# name: test_sensors[sensor.baby_two_expected_wake-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ANY>,
+    'device_class': None,
+    'device_id': <ANY>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': None,
+    'entity_id': 'sensor.baby_two_expected_wake',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Expected wake',
+    'options': dict({
+    }),
+    'original_device_class': <SensorDeviceClass.TIMESTAMP: 'timestamp'>,
+    'original_icon': None,
+    'original_name': 'Expected wake',
+    'platform': 'baby_tracker',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'expected_wake',
+    'unique_id': '22222222-BBBB-4BBB-8BBB-000000000002_expected_wake',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_sensors[sensor.baby_two_expected_wake-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      'asleep_since': '2026-10-25T14:00:00+00:00',
+      'basis': 'age_default',
+      'bucket': 'day',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'timestamp',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Baby Two Expected wake',
+      'sample_count': 0,
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.baby_two_expected_wake',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': '2026-10-25T15:00:00+00:00',
+  })
+# ---
+# name: test_sensors[sensor.baby_two_feed_interval-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ANY>,
+    'device_class': None,
+    'device_id': <ANY>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': None,
+    'entity_id': 'sensor.baby_two_feed_interval',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Feed interval',
+    'options': dict({
+      'sensor': dict({
+        'suggested_display_precision': 1,
+      }),
+    }),
+    'original_device_class': <SensorDeviceClass.DURATION: 'duration'>,
+    'original_icon': None,
+    'original_name': 'Feed interval',
+    'platform': 'baby_tracker',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'feed_interval',
+    'unique_id': '22222222-BBBB-4BBB-8BBB-000000000002_feed_interval',
+    'unit_of_measurement': <UnitOfTime.HOURS: 'h'>,
+  })
+# ---
+# name: test_sensors[sensor.baby_two_feed_interval-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      'basis': 'age_default',
+      'bucket': 'day',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'duration',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Baby Two Feed interval',
+      'sample_count': 0,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfTime.HOURS: 'h'>,
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.baby_two_feed_interval',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': '3.0',
   })
 # ---
 # name: test_sensors[sensor.baby_two_feedings-entry]
@@ -3105,6 +4592,63 @@
     'state': 'unknown',
   })
 # ---
+# name: test_sensors[sensor.baby_two_head_percentile-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ANY>,
+    'device_class': None,
+    'device_id': <ANY>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': None,
+    'entity_id': 'sensor.baby_two_head_percentile',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Head percentile',
+    'options': dict({
+      'sensor': dict({
+        'suggested_display_precision': 0,
+      }),
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Head percentile',
+    'platform': 'baby_tracker',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'head_percentile',
+    'unique_id': '22222222-BBBB-4BBB-8BBB-000000000002_head_percentile',
+    'unit_of_measurement': '%',
+  })
+# ---
+# name: test_sensors[sensor.baby_two_head_percentile-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Baby Two Head percentile',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: '%',
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.baby_two_head_percentile',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
+  })
+# ---
 # name: test_sensors[sensor.baby_two_info-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
@@ -3161,6 +4705,136 @@
     'last_reported': <ANY>,
     'last_updated': <ANY>,
     'state': '1 month',
+  })
+# ---
+# name: test_sensors[sensor.baby_two_intake_24h-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ANY>,
+    'device_class': None,
+    'device_id': <ANY>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': None,
+    'entity_id': 'sensor.baby_two_intake_24h',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Intake 24h',
+    'options': dict({
+      'sensor': dict({
+        'suggested_display_precision': 1,
+      }),
+    }),
+    'original_device_class': <SensorDeviceClass.VOLUME_STORAGE: 'volume_storage'>,
+    'original_icon': None,
+    'original_name': 'Intake 24h',
+    'platform': 'baby_tracker',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'intake_24h',
+    'unique_id': '22222222-BBBB-4BBB-8BBB-000000000002_intake_24h',
+    'unit_of_measurement': <UnitOfVolume.MILLILITERS: 'mL'>,
+  })
+# ---
+# name: test_sensors[sensor.baby_two_intake_24h-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      'bottle_feeds': 0,
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'volume_storage',
+      'expected_max_ml': None,
+      'expected_min_ml': None,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Baby Two Intake 24h',
+      'ml_per_kg': None,
+      'nursing_feeds': 0,
+      'reason': 'No weight recorded',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      'status': 'unknown',
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfVolume.MILLILITERS: 'mL'>,
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.baby_two_intake_24h',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': '0.0',
+  })
+# ---
+# name: test_sensors[sensor.baby_two_intake_status-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
+        'low',
+        'ok',
+        'high',
+        'unknown',
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ANY>,
+    'device_class': None,
+    'device_id': <ANY>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': None,
+    'entity_id': 'sensor.baby_two_intake_status',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Intake status',
+    'options': dict({
+    }),
+    'original_device_class': <SensorDeviceClass.ENUM: 'enum'>,
+    'original_icon': None,
+    'original_name': 'Intake status',
+    'platform': 'baby_tracker',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'intake_status',
+    'unique_id': '22222222-BBBB-4BBB-8BBB-000000000002_intake_status',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_sensors[sensor.baby_two_intake_status-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'enum',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Baby Two Intake status',
+      <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
+        'low',
+        'ok',
+        'high',
+        'unknown',
+      ]),
+      'reason': 'No weight recorded',
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.baby_two_intake_status',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
   })
 # ---
 # name: test_sensors[sensor.baby_two_last_activity-entry]
@@ -3913,6 +5587,122 @@
     'state': 'unknown',
   })
 # ---
+# name: test_sensors[sensor.baby_two_length_percentile-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ANY>,
+    'device_class': None,
+    'device_id': <ANY>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': None,
+    'entity_id': 'sensor.baby_two_length_percentile',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Length percentile',
+    'options': dict({
+      'sensor': dict({
+        'suggested_display_precision': 0,
+      }),
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Length percentile',
+    'platform': 'baby_tracker',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'length_percentile',
+    'unique_id': '22222222-BBBB-4BBB-8BBB-000000000002_length_percentile',
+    'unit_of_measurement': '%',
+  })
+# ---
+# name: test_sensors[sensor.baby_two_length_percentile-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Baby Two Length percentile',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: '%',
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.baby_two_length_percentile',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
+  })
+# ---
+# name: test_sensors[sensor.baby_two_next_feed-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ANY>,
+    'device_class': None,
+    'device_id': <ANY>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': None,
+    'entity_id': 'sensor.baby_two_next_feed',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Next feed',
+    'options': dict({
+    }),
+    'original_device_class': <SensorDeviceClass.TIMESTAMP: 'timestamp'>,
+    'original_icon': None,
+    'original_name': 'Next feed',
+    'platform': 'baby_tracker',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'next_feed',
+    'unique_id': '22222222-BBBB-4BBB-8BBB-000000000002_next_feed',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_sensors[sensor.baby_two_next_feed-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      'basis': 'age_default',
+      'bucket': 'day',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'timestamp',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Baby Two Next feed',
+      'interval_hours': 3.0,
+      'last_feed_at': None,
+      'max_gap_hours': 5.0,
+      'overdue': False,
+      'sample_count': 0,
+      'wake_by': None,
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.baby_two_next_feed',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
+  })
+# ---
 # name: test_sensors[sensor.baby_two_next_feeding-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
@@ -4019,6 +5809,66 @@
     }),
     'context': <ANY>,
     'entity_id': 'sensor.baby_two_next_medicine_dose',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
+  })
+# ---
+# name: test_sensors[sensor.baby_two_next_sleep-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ANY>,
+    'device_class': None,
+    'device_id': <ANY>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': None,
+    'entity_id': 'sensor.baby_two_next_sleep',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Next sleep',
+    'options': dict({
+    }),
+    'original_device_class': <SensorDeviceClass.TIMESTAMP: 'timestamp'>,
+    'original_icon': None,
+    'original_name': 'Next sleep',
+    'platform': 'baby_tracker',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'next_sleep',
+    'unique_id': '22222222-BBBB-4BBB-8BBB-000000000002_next_sleep',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_sensors[sensor.baby_two_next_sleep-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      'awake_since': None,
+      'basis': 'age_default',
+      'bucket': 'day',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'timestamp',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Baby Two Next sleep',
+      'max_awake_hours': 1.5,
+      'overdue': False,
+      'sample_count': 0,
+      'wake_window_hours': None,
+      'window_max_hours': 1.5,
+      'window_min_hours': 1.0,
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.baby_two_next_sleep',
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,
@@ -4605,6 +6455,255 @@
     'state': 'unknown',
   })
 # ---
+# name: test_sensors[sensor.baby_two_upcoming_milestones-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ANY>,
+    'device_class': None,
+    'device_id': <ANY>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': None,
+    'entity_id': 'sensor.baby_two_upcoming_milestones',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Upcoming milestones',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Upcoming milestones',
+    'platform': 'baby_tracker',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'upcoming_milestones',
+    'unique_id': '22222222-BBBB-4BBB-8BBB-000000000002_upcoming_milestones',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_sensors[sensor.baby_two_upcoming_milestones-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      'count': 20,
+      'for_age_months': 0,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Baby Two Upcoming milestones',
+      'upcoming': list([
+        dict({
+          'for_age_months': 0,
+          'name': 'Babbles',
+        }),
+        dict({
+          'for_age_months': 0,
+          'name': 'Back home',
+        }),
+        dict({
+          'for_age_months': 0,
+          'name': 'Claps Hand',
+        }),
+        dict({
+          'for_age_months': 0,
+          'name': 'First smile',
+        }),
+        dict({
+          'for_age_months': 0,
+          'name': 'First steps',
+        }),
+        dict({
+          'for_age_months': 0,
+          'name': 'First tooth',
+        }),
+        dict({
+          'for_age_months': 0,
+          'name': 'First word',
+        }),
+        dict({
+          'for_age_months': 0,
+          'name': 'Holds head steady',
+        }),
+        dict({
+          'for_age_months': 0,
+          'name': 'Laughs out loud',
+        }),
+        dict({
+          'for_age_months': 0,
+          'name': 'Raise head',
+        }),
+      ]),
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.baby_two_upcoming_milestones',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'Babbles',
+  })
+# ---
+# name: test_sensors[sensor.baby_two_upcoming_vaccines-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ANY>,
+    'device_class': None,
+    'device_id': <ANY>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': None,
+    'entity_id': 'sensor.baby_two_upcoming_vaccines',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Upcoming vaccines',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Upcoming vaccines',
+    'platform': 'baby_tracker',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'upcoming_vaccines',
+    'unique_id': '22222222-BBBB-4BBB-8BBB-000000000002_upcoming_vaccines',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_sensors[sensor.baby_two_upcoming_vaccines-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      'count': 10,
+      'for_age_months': 0,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Baby Two Upcoming vaccines',
+      'upcoming': list([
+        dict({
+          'for_age_months': 0,
+          'name': 'DTaP',
+        }),
+        dict({
+          'for_age_months': 0,
+          'name': 'Hep A',
+        }),
+        dict({
+          'for_age_months': 0,
+          'name': 'HepB',
+        }),
+        dict({
+          'for_age_months': 0,
+          'name': 'Hib',
+        }),
+        dict({
+          'for_age_months': 0,
+          'name': 'Influenza',
+        }),
+        dict({
+          'for_age_months': 0,
+          'name': 'IPV',
+        }),
+        dict({
+          'for_age_months': 0,
+          'name': 'MMR',
+        }),
+        dict({
+          'for_age_months': 0,
+          'name': 'PCV',
+        }),
+        dict({
+          'for_age_months': 0,
+          'name': 'RV',
+        }),
+        dict({
+          'for_age_months': 0,
+          'name': 'Varicella',
+        }),
+      ]),
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.baby_two_upcoming_vaccines',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'DTaP',
+  })
+# ---
+# name: test_sensors[sensor.baby_two_wake_window-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ANY>,
+    'device_class': None,
+    'device_id': <ANY>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': None,
+    'entity_id': 'sensor.baby_two_wake_window',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Wake window',
+    'options': dict({
+      'sensor': dict({
+        'suggested_display_precision': 1,
+      }),
+    }),
+    'original_device_class': <SensorDeviceClass.DURATION: 'duration'>,
+    'original_icon': None,
+    'original_name': 'Wake window',
+    'platform': 'baby_tracker',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'wake_window',
+    'unique_id': '22222222-BBBB-4BBB-8BBB-000000000002_wake_window',
+    'unit_of_measurement': <UnitOfTime.HOURS: 'h'>,
+  })
+# ---
+# name: test_sensors[sensor.baby_two_wake_window-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      'basis': 'age_default',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'duration',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Baby Two Wake window',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfTime.HOURS: 'h'>,
+      'window_max_hours': 1.5,
+      'window_min_hours': 1.0,
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.baby_two_wake_window',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
+  })
+# ---
 # name: test_sensors[sensor.baby_two_weight-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
@@ -4667,6 +6766,120 @@
     'state': 'unknown',
   })
 # ---
+# name: test_sensors[sensor.baby_two_weight_gain-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ANY>,
+    'device_class': None,
+    'device_id': <ANY>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': None,
+    'entity_id': 'sensor.baby_two_weight_gain',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Weight gain',
+    'options': dict({
+      'sensor': dict({
+        'suggested_display_precision': 0,
+      }),
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Weight gain',
+    'platform': 'baby_tracker',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'weight_gain',
+    'unique_id': '22222222-BBBB-4BBB-8BBB-000000000002_weight_gain',
+    'unit_of_measurement': 'g/d',
+  })
+# ---
+# name: test_sensors[sensor.baby_two_weight_gain-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Baby Two Weight gain',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: 'g/d',
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.baby_two_weight_gain',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
+  })
+# ---
+# name: test_sensors[sensor.baby_two_weight_percentile-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ANY>,
+    'device_class': None,
+    'device_id': <ANY>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': None,
+    'entity_id': 'sensor.baby_two_weight_percentile',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Weight percentile',
+    'options': dict({
+      'sensor': dict({
+        'suggested_display_precision': 0,
+      }),
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Weight percentile',
+    'platform': 'baby_tracker',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'weight_percentile',
+    'unique_id': '22222222-BBBB-4BBB-8BBB-000000000002_weight_percentile',
+    'unit_of_measurement': '%',
+  })
+# ---
+# name: test_sensors[sensor.baby_two_weight_percentile-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Baby Two Weight percentile',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: '%',
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.baby_two_weight_percentile',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
+  })
+# ---
 # name: test_sensors[sensor.baby_two_wet_diapers-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
@@ -4723,5 +6936,70 @@
     'last_reported': <ANY>,
     'last_updated': <ANY>,
     'state': '0',
+  })
+# ---
+# name: test_sensors[sensor.baby_two_which_breast_next-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
+        'left',
+        'right',
+        'unknown',
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ANY>,
+    'device_class': None,
+    'device_id': <ANY>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': None,
+    'entity_id': 'sensor.baby_two_which_breast_next',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Which breast next',
+    'options': dict({
+    }),
+    'original_device_class': <SensorDeviceClass.ENUM: 'enum'>,
+    'original_icon': None,
+    'original_name': 'Which breast next',
+    'platform': 'baby_tracker',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'next_breast',
+    'unique_id': '22222222-BBBB-4BBB-8BBB-000000000002_next_breast',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_sensors[sensor.baby_two_which_breast_next-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'enum',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Baby Two Which breast next',
+      'last_side': 'unknown',
+      'last_time': '2026-10-25T14:30:00+00:00',
+      'last_type': 'pump',
+      <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
+        'left',
+        'right',
+        'unknown',
+      ]),
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.baby_two_which_breast_next',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
   })
 # ---

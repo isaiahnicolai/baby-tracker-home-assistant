@@ -58,6 +58,7 @@ from .const import (
 from .extras import AccountExtras, BabyExtras, account_extras, baby_extras
 from .guard import TimerGuard  # Core PR 18
 from .pictures import PictureCache  # Core PR 23
+from .predictions import baby_insights
 from .sync_group import (  # Core PR 27
     forget_group_change,
     refuse_if_group_changed,
@@ -401,10 +402,25 @@ class BabyTrackerCoordinator(DataUpdateCoordinator[BabyTrackerData]):
         now = dt_util.now()
         today = now.date()
         today_start = dt_util.start_of_local_day(today)
+        breast = last_breast(records, now)
+        vaccines = self.engine.vaccine_choices()
         return {
             "extras": {
                 baby_id: baby_extras(
-                    records, known, baby_id, today_start=today_start, now=now, today=today
+                    records,
+                    known,
+                    baby_id,
+                    today_start=today_start,
+                    now=now,
+                    today=today,
+                    insights=baby_insights(
+                        [r for r in records if r.baby_id == baby_id],
+                        known.get(baby_id),
+                        now=now,
+                        last_breast=breast,
+                        milestones=self.engine.milestone_choices(baby_id),
+                        vaccines=vaccines,
+                    ),
                 )
                 for baby_id in babies
             },
