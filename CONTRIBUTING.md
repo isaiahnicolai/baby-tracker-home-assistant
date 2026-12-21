@@ -62,5 +62,4 @@ differently. At core submission:
   a Platinum rule, is still open). A custom integration's manifest leaves the key out.
 
 `quality_scale.yaml` lists all 54 rules. A test pins the rule list to Home Assistant's, and
-hassfest checks the file's shape for core integrations only. `core-prep/README.md` describes how the
-integration is cut into core pull requests.
+hassfest checks the file's shape for core integrations only.
