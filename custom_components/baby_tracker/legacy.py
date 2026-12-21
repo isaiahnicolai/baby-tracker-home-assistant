@@ -42,16 +42,16 @@ _BABY_ID = re.compile(
 # 1.x per-baby keys whose entity 2.0 shows under another key, with the same meaning.
 RENAMED_KEYS = {
     "last_feeding": "last_feed",
-    "feeding_count": "feeds_today",
-    "diaper_count": "diapers_today",
-    "nursing_minutes": "nursing_minutes_today",
-    "bottle_ml": "bottle_volume_today",
     "head": "head_circumference",
     "add_bottle": "bottle",
     "add_wet_diaper": "wet_diaper",
     "add_dirty_diaper": "dirty_diaper",
     "add_mixed_diaper": "mixed_diaper",
 }
+
+# 1.x keys of entities 2.0 doesn't have: the "... time" sensors repeat what Last diaper, Last feed
+# and Last sleep now show (their time), and nothing waits to upload since writes are confirmed.
+REMOVED_KEYS = ("last_diaper_time", "last_feeding_time", "last_sleep_time", "pending_uploads")
 
 # 1.x keys of entities that belonged to the account rather than a baby.
 ACCOUNT_KEYS = ("sync_now", "force_resync")
@@ -67,12 +67,15 @@ LEGACY_DATABASE = "baby_tracker.db"
 def new_unique_id(entry_id: str, email: str, unique_id: str) -> tuple[str | None, bool]:
     """Return a 1.x unique ID's 2.0 form, and whether it is an account-level per-baby entity.
 
-    Returns ``(None, False)`` for an ID that isn't a 1.x one (left alone).
+    Returns ``(None, False)`` for an ID that isn't a 1.x one (left alone), and ``("", False)`` for
+    one whose entity 2.0 doesn't have (removed).
     """
     prefix = f"{DOMAIN}_{email}_"
     if not unique_id.startswith(prefix):
         return None, False
     rest = unique_id[len(prefix) :]
+    if rest.removeprefix("system_") in REMOVED_KEYS:
+        return "", False
     if rest in ACCOUNT_KEYS:
         return f"{entry_id}_{rest}", False
     if rest.startswith("system_"):
@@ -81,6 +84,8 @@ def new_unique_id(entry_id: str, email: str, unique_id: str) -> tuple[str | None
     if not key or not _BABY_ID.fullmatch(baby_id):
         # A name-keyed ID from before 1.x moved to baby IDs: nothing to map it to.
         return None, False
+    if key in REMOVED_KEYS:
+        return "", False
     if key in PER_BABY_ACCOUNT_KEYS:
         return f"{entry_id}_{key}", True
     return f"{baby_id}_{RENAMED_KEYS.get(key, key)}", False
@@ -93,6 +98,10 @@ def _rekey_entities(hass: HomeAssistant, entry: ConfigEntry, email: str) -> None
             continue
         target, shared = new_unique_id(entry.entry_id, email, entity.unique_id)
         if target is None:
+            continue
+        if not target:
+            _LOGGER.info("Removing %s, which 2.0 doesn't have", entity.entity_id)
+            registry.async_remove(entity.entity_id)
             continue
         if registry.async_get_entity_id(entity.domain, DOMAIN, target):
             if shared:

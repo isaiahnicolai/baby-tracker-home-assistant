@@ -95,6 +95,75 @@
       },
       "head_circumference": {
         "default": "mdi:tape-measure"
+      },
+      "baby_info": {
+        "default": "mdi:baby-face"
+      },
+      "time_since_last_feeding": {
+        "default": "mdi:timer-sand"
+      },
+      "feeding_timer": {
+        "default": "mdi:timer-outline"
+      },
+      "daily_summary": {
+        "default": "mdi:clipboard-list"
+      },
+      "feeding_count": {
+        "default": "mdi:baby-bottle"
+      },
+      "nursing_minutes": {
+        "default": "mdi:mother-nurse"
+      },
+      "bottle_ml": {
+        "default": "mdi:cup-water"
+      },
+      "diaper_count": {
+        "default": "mdi:baby"
+      },
+      "poopy_count": {
+        "default": "mdi:emoticon-poop"
+      },
+      "wet_count": {
+        "default": "mdi:water"
+      },
+      "last_wet_diaper_time": {
+        "default": "mdi:water"
+      },
+      "last_dirty_diaper_time": {
+        "default": "mdi:emoticon-poop"
+      },
+      "last_bath": {
+        "default": "mdi:bathtub"
+      },
+      "last_milestone": {
+        "default": "mdi:star"
+      },
+      "last_doctor_visit": {
+        "default": "mdi:doctor"
+      },
+      "last_vaccine": {
+        "default": "mdi:needle"
+      },
+      "latest_activity": {
+        "default": "mdi:baby-face-outline"
+      },
+      "recent_entries": {
+        "default": "mdi:history"
+      },
+      "pump_summary": {
+        "default": "mdi:chart-bar"
+      },
+      "babies_asleep": {
+        "default": "mdi:sleep"
+      },
+      "account_feeds_today": {
+        "default": "mdi:counter"
+      },
+      "last_fed_baby": {
+        "default": "mdi:baby-bottle-outline"
+      },
+      "pumped_milk_inventory": {
+        "default": "mdi:fridge-outline"
       }
     },
     "switch": {

@@ -9,6 +9,8 @@ from pytest_homeassistant_custom_component.common import (
     MockConfigEntry,
 )
 
+from custom_components.baby_tracker.extra_sensor import EXTRA_ACCOUNT_SENSORS
+
 from . import EMAIL, NOW, get_baby_device, tick
 from .factories import (
     BABY_ONE_ID,
@@ -66,7 +68,9 @@ async def test_the_account_device_holds_the_last_pump_pump_timer_and_last_breast
 
     entries = er.async_entries_for_device(er.async_get(hass), device.id)
 
-    sensors = [e for e in entries if e.domain == "sensor"]
+    # Fork: this fork's account sensors (extra_sensor.py) share the device.
+    fork = {f"{init_integration.entry_id}_{d.key}" for d in EXTRA_ACCOUNT_SENSORS}
+    sensors = [e for e in entries if e.domain == "sensor" and e.unique_id not in fork]
     assert sorted(e.unique_id for e in sensors) == [
         f"{init_integration.entry_id}_last_breast",  # Core PR 7
         f"{init_integration.entry_id}_last_pump",

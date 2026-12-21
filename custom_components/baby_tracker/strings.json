@@ -256,6 +256,75 @@
             "name": "Time"
           }
         }
+      },
+      "baby_info": {
+        "name": "Info"
+      },
+      "time_since_last_feeding": {
+        "name": "Time since last feeding"
+      },
+      "feeding_timer": {
+        "name": "Next feeding"
+      },
+      "daily_summary": {
+        "name": "Daily summary"
+      },
+      "feeding_count": {
+        "name": "Feedings"
+      },
+      "nursing_minutes": {
+        "name": "Nursing minutes"
+      },
+      "bottle_ml": {
+        "name": "Bottle volume"
+      },
+      "diaper_count": {
+        "name": "Diapers"
+      },
+      "poopy_count": {
+        "name": "Poopy diapers"
+      },
+      "wet_count": {
+        "name": "Wet diapers"
+      },
+      "last_wet_diaper_time": {
+        "name": "Last wet diaper"
+      },
+      "last_dirty_diaper_time": {
+        "name": "Last dirty diaper"
+      },
+      "last_bath": {
+        "name": "Bath"
+      },
+      "last_milestone": {
+        "name": "Last milestone"
+      },
+      "last_doctor_visit": {
+        "name": "Last doctor visit"
+      },
+      "last_vaccine": {
+        "name": "Last vaccine"
+      },
+      "latest_activity": {
+        "name": "Last activity"
+      },
+      "recent_entries": {
+        "name": "Recent entries"
+      },
+      "pump_summary": {
+        "name": "Pump summary"
+      },
+      "babies_asleep": {
+        "name": "Babies asleep"
+      },
+      "account_feeds_today": {
+        "name": "Feeds today"
+      },
+      "last_fed_baby": {
+        "name": "Last fed baby"
+      },
+      "pumped_milk_inventory": {
+        "name": "Pumped milk inventory"
       }
     },
     "switch": {

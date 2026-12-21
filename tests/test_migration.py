@@ -106,8 +106,10 @@ def old_entity(
     [
         (f"{BABY_ONE_ID}_last_diaper", f"{BABY_ONE_ID}_last_diaper", False),
         (f"{BABY_ONE_ID}_last_feeding", f"{BABY_ONE_ID}_last_feed", False),
-        (f"{BABY_ONE_ID}_diaper_count", f"{BABY_ONE_ID}_diapers_today", False),
-        (f"{BABY_ONE_ID}_bottle_ml", f"{BABY_ONE_ID}_bottle_volume_today", False),
+        (f"{BABY_ONE_ID}_diaper_count", f"{BABY_ONE_ID}_diaper_count", False),
+        (f"{BABY_ONE_ID}_bottle_ml", f"{BABY_ONE_ID}_bottle_ml", False),
+        (f"{BABY_ONE_ID}_last_feeding_time", "", False),
+        ("system_pending_uploads", "", False),
         (f"{BABY_ONE_ID}_head", f"{BABY_ONE_ID}_head_circumference", False),
         (f"{BABY_ONE_ID}_add_wet_diaper", f"{BABY_ONE_ID}_wet_diaper", False),
         (f"{BABY_ONE_ID}_start_sleep", f"{BABY_ONE_ID}_start_sleep", False),

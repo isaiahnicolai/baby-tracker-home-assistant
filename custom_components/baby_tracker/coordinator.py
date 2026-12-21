@@ -4,7 +4,7 @@ import asyncio
 import logging
 import math  # Core PR 29
 from collections.abc import Awaitable, Callable  # Core PR 9
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta  # Core PR 7
 from typing import TYPE_CHECKING, Any, override
 
@@ -55,6 +55,7 @@ from .const import (
     STORAGE_VERSION,
     is_account_identifier,  # Core PR 6
 )
+from .extras import AccountExtras, BabyExtras, account_extras, baby_extras
 from .guard import TimerGuard  # Core PR 18
 from .pictures import PictureCache  # Core PR 23
 from .sync_group import (  # Core PR 27
@@ -130,6 +131,9 @@ class BabyTrackerData:
     # Core PR 28
     # The name of each activity type a baby has an activity of, by the type's ID.
     activity_names: dict[str, str] | None = None
+    # Fork: the derived figures Baby Tracker 1.x showed (extras.py), by baby ID, and the account's.
+    extras: dict[str, BabyExtras] = field(default_factory=dict)
+    account: AccountExtras = field(default_factory=AccountExtras)
 
 
 def storage_key(entry_id: str) -> str:
@@ -387,7 +391,25 @@ class BabyTrackerCoordinator(DataUpdateCoordinator[BabyTrackerData]):
             pump=self.timers.pump,  # Core PR 21
             last_breast=last_breast(self.engine.records.values(), dt_util.utcnow()),  # Core PR 7
             activity_names=self._activity_names(babies),  # Core PR 28
+            **self._extras(babies),  # Fork: extras.py
         )
+
+    def _extras(self, babies: dict[str, BabyData]) -> dict[str, Any]:
+        """Work out this fork's figures for every baby and the account (extras.py)."""
+        records = list(self.engine.records.values())
+        known = self.engine.babies()
+        now = dt_util.now()
+        today = now.date()
+        today_start = dt_util.start_of_local_day(today)
+        return {
+            "extras": {
+                baby_id: baby_extras(
+                    records, known, baby_id, today_start=today_start, now=now, today=today
+                )
+                for baby_id in babies
+            },
+            "account": account_extras(records),
+        }
 
     # Core PR 29
     def _newest_reading(

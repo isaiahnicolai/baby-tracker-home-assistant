@@ -567,7 +567,35 @@ def test_every_sensor_has_a_translated_name() -> None:
         "weight": "Weight",  # Core PR 29
         "length": "Length",  # Core PR 29
         "head_circumference": "Head circumference",  # Core PR 29
-    }
+    } | FORK_SENSOR_NAMES
+
+
+# This fork's sensors (extra_sensor.py), with their 1.x keys.
+FORK_SENSOR_NAMES = {
+    "baby_info": "Info",
+    "time_since_last_feeding": "Time since last feeding",
+    "feeding_timer": "Next feeding",
+    "daily_summary": "Daily summary",
+    "feeding_count": "Feedings",
+    "nursing_minutes": "Nursing minutes",
+    "bottle_ml": "Bottle volume",
+    "diaper_count": "Diapers",
+    "poopy_count": "Poopy diapers",
+    "wet_count": "Wet diapers",
+    "last_wet_diaper_time": "Last wet diaper",
+    "last_dirty_diaper_time": "Last dirty diaper",
+    "last_bath": "Bath",
+    "last_milestone": "Last milestone",
+    "last_doctor_visit": "Last doctor visit",
+    "last_vaccine": "Last vaccine",
+    "latest_activity": "Last activity",
+    "recent_entries": "Recent entries",
+    "pump_summary": "Pump summary",
+    "babies_asleep": "Babies asleep",
+    "account_feeds_today": "Feeds today",
+    "last_fed_baby": "Last fed baby",
+    "pumped_milk_inventory": "Pumped milk inventory",
+}
 
 
 def test_the_quality_scale_marks_every_bronze_rule() -> None:

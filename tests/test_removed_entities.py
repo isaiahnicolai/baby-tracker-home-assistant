@@ -16,9 +16,8 @@ from custom_components.baby_tracker.const import DOMAIN
 
 from .factories import BABY_ONE_ID, BABY_TWO_ID
 
+# Fork: Last milestone and Last vaccine are back (extra_sensor.py), so they aren't listed here.
 REMOVED = (
-    ("sensor", "last_milestone"),
-    ("sensor", "last_vaccine"),
     ("sensor", "last_nursing_duration"),
     ("sensor", "last_nursing_left_time"),
     ("sensor", "last_nursing_right_time"),

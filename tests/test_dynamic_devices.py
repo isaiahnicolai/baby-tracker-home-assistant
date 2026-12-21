@@ -17,6 +17,7 @@ from pytest_homeassistant_custom_component.typing import WebSocketGenerator
 from custom_components.baby_tracker.const import (
     DOMAIN,
 )
+from custom_components.baby_tracker.extra_sensor import EXTRA_ACCOUNT_SENSORS, EXTRA_BABY_SENSORS
 
 from . import NOW, get_baby_device, tick
 from .factories import (
@@ -83,6 +84,9 @@ PER_BABY += 2
 # Core PR 29
 # And last temperature, weight, length, and head circumference sensors.
 PER_BABY += 4
+# Fork: and this fork's sensors (extra_sensor.py).
+PER_BABY += len(EXTRA_BABY_SENSORS)
+ACCOUNT_READINGS = 3 + len(EXTRA_ACCOUNT_SENSORS)
 
 
 # The buttons share each baby's device, so entity counts here look at readings only.
@@ -196,4 +200,4 @@ async def test_syncing_again_does_not_duplicate_a_baby(
     await tick(hass)
     await tick(hass)
     entries = er.async_entries_for_config_entry(er.async_get(hass), init_integration.entry_id)
-    assert len([e for e in entries if e.domain in READINGS]) == 3 * PER_BABY + 3
+    assert len([e for e in entries if e.domain in READINGS]) == 3 * PER_BABY + ACCOUNT_READINGS
