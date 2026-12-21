@@ -286,45 +286,45 @@ def test_the_message_for_the_bug_explains_and_suggests_the_nap():
     from babytracker_client.sleep_rules import message
     timeline = [point("wet diaper", "Diaper", 34), sleep(30, 29, "S1"), point("wet diaper", "Diaper", 29, "D2")]
     result = check(timeline, "start", NOW, start=ago(53))
-    assert message("Basil", "start", result, ago(53), None, clock) == (
-        "Basil had a wet diaper at 6:26 AM, after 6:07 AM (and 2 more entries). Was this a nap from 6:07 AM to 6:26 AM?")
+    assert message("Ava", "start", result, ago(53), None, clock) == (
+        "Ava had a wet diaper at 6:26 AM, after 6:07 AM (and 2 more entries). Was this a nap from 6:07 AM to 6:26 AM?")
 
 
 def test_messages_for_the_other_cases():
     from babytracker_client.sleep_rules import message
     running = sleep(60)
     stop = check([running, point("bottle 4 oz", "Formula", 20)], "stop", NOW, end=ago(0), running=running)
-    assert message("Basil", "stop", stop, None, running, clock) == (
-        "Basil had a feed (bottle 4 oz) at 6:40 AM, during this nap. Did Basil wake up at 6:40 AM?")
+    assert message("Ava", "stop", stop, None, running, clock) == (
+        "Ava had a feed (bottle 4 oz) at 6:40 AM, during this nap. Did Ava wake up at 6:40 AM?")
     inside = check([sleep(60, 20)], "start", NOW, start=ago(40))
-    assert message("Basil", "start", inside, ago(40), None, clock) == "6:20 AM is inside Basil's nap from 6:00 AM to 6:40 AM. Pick another time."
+    assert message("Ava", "start", inside, ago(40), None, clock) == "6:20 AM is inside Ava's nap from 6:00 AM to 6:40 AM. Pick another time."
     asleep = check([running], "start", NOW, start=ago(10))
-    assert message("Basil", "start", asleep, ago(10), running, clock) == (
-        'Basil has been asleep since 6:00 AM. Choose "Stop sleep" or "Start a new nap".')
+    assert message("Ava", "start", asleep, ago(10), running, clock) == (
+        'Ava has been asleep since 6:00 AM. Choose "Stop sleep" or "Start a new nap".')
     care = check([running], "care", NOW, start=ago(10), running=running)
-    assert message("Basil", "care", care, ago(10), running, clock) == "Basil has been asleep since 6:00 AM. Did Basil wake up at 6:50 AM?"
+    assert message("Ava", "care", care, ago(10), running, clock) == "Ava has been asleep since 6:00 AM. Did Ava wake up at 6:50 AM?"
     early = check([running], "stop", NOW, end=ago(70), running=running)
-    assert message("Basil", "stop", early, None, running, clock) == "That is before the sleep started (6:00 AM). Pick a later wake-up time."
-    assert message("Basil", "stop", check([], "stop", NOW, end=NOW), None, None, clock) == "Basil is not asleep, so there is no sleep to stop."
-    assert message("Basil", "start", check([], "start", NOW, start=NOW), NOW, None, clock) == ""
+    assert message("Ava", "stop", early, None, running, clock) == "That is before the sleep started (6:00 AM). Pick a later wake-up time."
+    assert message("Ava", "stop", check([], "stop", NOW, end=NOW), None, None, clock) == "Ava is not asleep, so there is no sleep to stop."
+    assert message("Ava", "start", check([], "start", NOW, start=NOW), NOW, None, clock) == ""
     over = check([sleep(30, 10)], "start", NOW, start=ago(60))
-    assert message("Basil", "start", over, ago(60), None, clock) == (
-        "Basil already has a nap from 6:30 AM to 6:50 AM, after 6:00 AM. Was this a nap from 6:00 AM to 6:30 AM?")
+    assert message("Ava", "start", over, ago(60), None, clock) == (
+        "Ava already has a nap from 6:30 AM to 6:50 AM, after 6:00 AM. Was this a nap from 6:00 AM to 6:30 AM?")
 
 
 def test_the_message_for_an_open_sleep_offers_to_end_it():
     from babytracker_client.sleep_rules import message
     orphan = {**sleep(53, 53, "ORPHAN"), "unended": True}   # 6:07 AM
     result = check([orphan, point("wet diaper", "Diaper", 34)], "add", NOW, start=ago(53), end=ago(34))
-    assert message("Basil", "add", result, ago(53), None, clock) == \
-        "Basil has a sleep from 6:07 AM that was never ended. End that sleep at 6:26 AM instead?"
+    assert message("Ava", "add", result, ago(53), None, clock) == \
+        "Ava has a sleep from 6:07 AM that was never ended. End that sleep at 6:26 AM instead?"
     running = sleep(53, None, "RUN")
     result = check([running], "add", NOW, start=ago(53), end=ago(34), running=running)
-    assert message("Basil", "add", result, ago(53), running, clock) == \
-        "Basil has been asleep since 6:07 AM. End that sleep at 6:26 AM instead?"
+    assert message("Ava", "add", result, ago(53), running, clock) == \
+        "Ava has been asleep since 6:07 AM. End that sleep at 6:26 AM instead?"
 
 
-# --- audit 2026-12-20 ---------------------------------------------------------------------------------------
+# --- sleep rules ----------------------------------------
 
 
 def test_a_start_just_now_while_asleep_is_inside_that_sleep():

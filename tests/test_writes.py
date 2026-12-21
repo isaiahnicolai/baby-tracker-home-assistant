@@ -232,7 +232,7 @@ def test_a_selection_needs_a_name(tracker, server):
 
 
 def test_a_nap_added_afterwards_is_one_finished_record(tracker, server, query):
-    """Found live 2026-12-20: a nap added as a start then an end ended an OLDER open sleep with the same start time
+    """A nap added as a start then an end ended an OLDER open sleep with the same start time
     and left the new start open. With a duration it is one finished record, and other open sleeps are left alone."""
     from datetime import datetime
 
@@ -262,7 +262,7 @@ def test_end_one_open_sleep_in_place_keeps_its_start_and_note(tracker, server, q
     from datetime import datetime, timedelta
 
     forgot = datetime(2026, 3, 1, 6, 7, 50, tzinfo=UTC)
-    assert tracker.log_sleep_event(TWIN, is_start=True, time=forgot, note="HA · epipen")["status"] == "success"
+    assert tracker.log_sleep_event(TWIN, is_start=True, time=forgot, note="HA · Sam")["status"] == "success"
     orphan = server.uploads[-1]["record"]["objectID"]
     assert tracker.log_sleep_event(TWIN, is_start=True, time=forgot + timedelta(hours=2))["status"] == "success"
     newest = server.uploads[-1]["record"]["objectID"]
@@ -273,7 +273,7 @@ def test_end_one_open_sleep_in_place_keeps_its_start_and_note(tracker, server, q
     assert result["status"] == "success" and result["duration"] == 19
     sent = server.uploads[-1]
     assert sent["OPCode"] == "1" and sent["record"]["objectID"] == orphan
-    assert sent["record"]["time"] == "2026-03-01 06:07:50 +0000" and sent["record"]["note"] == "HA · epipen"
+    assert sent["record"]["time"] == "2026-03-01 06:07:50 +0000" and sent["record"]["note"] == "HA · Sam"
     assert query("SELECT Duration FROM Sleep WHERE ID=?", (orphan,)) == [(19,)]
     assert query("SELECT Duration FROM Sleep WHERE ID=?", (newest,)) == [(0,)]   # the newest is left running
 
@@ -296,7 +296,7 @@ def test_end_sleep_refuses_what_it_cannot_do(tracker, server):
     assert tracker.end_sleep(TWIN, sid, start + timedelta(minutes=40))["status"] == "error"   # already ended
 
 
-# --- audit 2026-12-20: what the writes themselves refuse ------------------------------------------------------
+# --- what the writes themselves refuse ----------------------------------------
 
 
 def _ago(**kw):
@@ -345,7 +345,7 @@ def test_never_a_second_sleep_inside_one_that_is_still_open(tracker, server, que
 
 
 def test_stop_sleep_ends_only_the_newest_sleep_never_an_older_forgotten_one(tracker, server, query, apply):
-    """Audit 2026-12-20: with a sleep left open at 8:00 and a finished nap at 1:00, Stop ended the 8:00 sleep with
+    """With a sleep left open at 8:00 and a finished nap at 1:00, Stop ended the 8:00 sleep with
     hours of sleep. The running sleep is the newest one, as the sensors and check_sleep see it."""
     from helpers import COMMON
     stamp = lambda d: d.strftime("%Y-%m-%d %H:%M:%S +0000")  # noqa: E731
@@ -361,23 +361,23 @@ def test_stop_sleep_ends_only_the_newest_sleep_never_an_older_forgotten_one(trac
 
 
 def test_stopping_a_sleep_keeps_the_note_it_was_started_with(tracker, server, query):
-    """Found live 2026-12-20: Stop replaced the sleep's note ("HA · epipen") with the stop's ("HA · audit test").
+    """Stop replaced the sleep's note ("HA · Sam") with the stop's ("HA · Alex").
     The app keeps a sleep's note when it ends; a note given with the stop goes on a new line after it."""
     import time
-    assert tracker.log_sleep_event(AVA, is_start=True, time=_ago(minutes=30), note="HA · epipen\nteething")["status"] == "success"
+    assert tracker.log_sleep_event(AVA, is_start=True, time=_ago(minutes=30), note="HA · Sam\nteething")["status"] == "success"
     oid = server.uploads[-1]["record"]["objectID"]
     time.sleep(1.1)
-    assert tracker.log_sleep_event(AVA, is_start=False, note="HA · dayja")["status"] == "success"
-    assert server.uploads[-1]["record"]["note"] == "HA · epipen\nteething\nHA · dayja"
-    assert query("SELECT Note FROM Sleep WHERE ID=?", (oid,)) == [("HA · epipen\nteething\nHA · dayja",)]
+    assert tracker.log_sleep_event(AVA, is_start=False, note="HA · Alex")["status"] == "success"
+    assert server.uploads[-1]["record"]["note"] == "HA · Sam\nteething\nHA · Alex"
+    assert query("SELECT Note FROM Sleep WHERE ID=?", (oid,)) == [("HA · Sam\nteething\nHA · Alex",)]
 
-    assert tracker.log_sleep_event(AVA, is_start=True, time=_ago(minutes=20), note="HA · epipen")["status"] == "success"
+    assert tracker.log_sleep_event(AVA, is_start=True, time=_ago(minutes=20), note="HA · Sam")["status"] == "success"
     time.sleep(1.1)
     assert tracker.log_sleep_event(AVA, is_start=False)["status"] == "success"            # no note: the start's stays
-    assert server.uploads[-1]["record"]["note"] == "HA · epipen"
+    assert server.uploads[-1]["record"]["note"] == "HA · Sam"
 
 
-# --- review 2026-12-20 (second round) ------------------------------------------------------------------------
+# --- wake-up times and open sleeps ----------------------------------------
 
 
 def test_a_new_nap_right_at_the_wake_up_is_never_inside_the_old_one(tracker, server, query):
@@ -417,7 +417,7 @@ def test_half_a_minute_is_a_minute(tracker, server):
 
 
 def test_a_stopped_sleeps_length_is_uploaded_as_a_whole_number(tracker, server):
-    """The times are REAL columns, so floor division gave 10.0; the app sends an int (review 2026-12-21)."""
+    """The times are REAL columns, so floor division gave 10.0; the app sends an int."""
     import time
     assert tracker.log_sleep_event(AVA, is_start=True, time=_ago(minutes=10, seconds=40))["status"] == "success"
     time.sleep(1.1)

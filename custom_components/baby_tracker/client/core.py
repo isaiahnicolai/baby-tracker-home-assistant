@@ -1759,7 +1759,7 @@ class BabyTracker:
                     # so a sleep ended within its first minute would stay open
                     # whole minutes UP TO the wake-up, never past it: rounded to the nearest minute, the end could
                     # be stored up to 30 s after the time asked for, and a new nap or a diaper logged at that
-                    # time then fell inside the sleep (review 2026-12-20)
+                    # time then fell inside the sleep
                     duration_minutes = int(max(1, duration_seconds // 60))   # an int, as the app sends it (the times are REAL)
 
                     _LOGGER.debug(f"Found active sleep: objectID={sleep_object_id}, start_time={start_time}, duration={duration_minutes}min")

@@ -161,7 +161,7 @@ def test_a_signed_out_tracker_just_reports_it(app_db, server):
 
 
 def test_ending_a_forgotten_sleep_sees_what_a_phone_did_first(syncing, server, query):
-    """Audit 2026-12-20: end_sleep wrote without the lock and the sync before it, so a phone's newer end and
+    """end_sleep wrote without the lock and the sync before it, so a phone's newer end and
     note were overwritten by HA's stale copy. Now it syncs first and finds the sleep already ended."""
     server.publish(IPHONE, [{**sleep("PHONE-NAP", minutes_ago=90), "note": "first"}])
     syncing.sync()
