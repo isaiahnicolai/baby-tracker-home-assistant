@@ -47,6 +47,15 @@ from .const import (
     DEVICE_NAME,
     DOMAIN,
 )
+from .fork_options import CONF_CONFIGURE_BABIES  # Fork
+from .fork_options_flow import (  # Fork
+    ALERT_KEYS,
+    BabySettingsSteps,
+    alert_errors,
+    alert_fields,
+    alert_values,
+    kept_fork_options,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -193,8 +202,8 @@ class BabyTrackerConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 # Core PR 15
-class BabyTrackerOptionsFlow(OptionsFlow):
-    """Choose what the Bottle button logs."""
+class BabyTrackerOptionsFlow(BabySettingsSteps, OptionsFlow):  # Fork: BabySettingsSteps
+    """Choose what the Bottle button logs, the alert settings, and each baby's settings."""
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Show and save the options."""
@@ -207,10 +216,19 @@ class BabyTrackerOptionsFlow(OptionsFlow):
             kind = user_input[CONF_BOTTLE_TYPE]
             if size > MAX_BOTTLE_SIZES[unit]:
                 errors[CONF_BOTTLE_SIZE] = "bottle_too_large"
-            else:
-                return self.async_create_entry(
-                    data={CONF_BOTTLE_SIZE: size, CONF_BOTTLE_UNIT: unit, CONF_BOTTLE_TYPE: kind}
-                )
+            # Fork: the alert settings, and the per-baby steps
+            errors.update(alert_errors(user_input, self.hass.config.units.temperature_unit))
+            if not errors:
+                data = {
+                    CONF_BOTTLE_SIZE: size,
+                    CONF_BOTTLE_UNIT: unit,
+                    CONF_BOTTLE_TYPE: kind,
+                    **kept_fork_options(self.config_entry.options, without=ALERT_KEYS),
+                    **alert_values(user_input),
+                }
+                if user_input.get(CONF_CONFIGURE_BABIES):
+                    return await self.async_start_baby_steps(data)
+                return self.async_create_entry(data=data)
         schema = probatio.Schema(
             {
                 probatio.Required(CONF_BOTTLE_SIZE, default=size): NumberSelector(
@@ -230,6 +248,8 @@ class BabyTrackerOptionsFlow(OptionsFlow):
                         translation_key="bottle_type",
                     )
                 ),
+                # Fork
+                **alert_fields(user_input if user_input is not None else self.config_entry.options),
             }
         )
         return self.async_show_form(step_id="init", data_schema=schema, errors=errors)

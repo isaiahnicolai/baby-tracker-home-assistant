@@ -10,8 +10,10 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from pybabytracker import Sleep
 
+from .alerts import baby_binary_sensors  # Fork
 from .coordinator import BabyTrackerConfigEntry
 from .entity import BabyTrackerBabyEntity
+from .sleep_source import sleep_source_manager  # Fork
 
 PARALLEL_UPDATES = 0
 
@@ -34,6 +36,18 @@ async def async_setup_entry(
         new = [baby_id for baby_id in coordinator.data.babies if baby_id not in known]
         known.update(new)
         async_add_entities(BabyTrackerAsleepSensor(coordinator, ASLEEP, baby_id) for baby_id in new)
+        # Fork: alerts.py
+        manager = sleep_source_manager(hass, entry.entry_id)
+        async_add_entities(
+            entity
+            for baby_id in new
+            for entity in baby_binary_sensors(
+                coordinator,
+                baby_id,
+                manager.status if manager else lambda _baby_id: None,
+                (lambda baby_id: baby_id in manager.sources) if manager else lambda _baby_id: False,
+            )
+        )
 
     _add_new_babies()
     entry.async_on_unload(coordinator.async_add_listener(_add_new_babies))

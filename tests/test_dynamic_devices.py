@@ -14,6 +14,7 @@ from pytest_homeassistant_custom_component.common import (
 )
 from pytest_homeassistant_custom_component.typing import WebSocketGenerator
 
+from custom_components.baby_tracker.alerts import ALERTS
 from custom_components.baby_tracker.const import (
     DOMAIN,
 )
@@ -90,6 +91,8 @@ PER_BABY += 2
 PER_BABY += 4
 # Fork: and this fork's sensors (extra_sensor.py).
 PER_BABY += len(EXTRA_BABY_SENSORS) + len(INSIGHT_BABY_SENSORS)
+# Fork: and the alerts, Night mode and Nursing binary sensors (alerts.py).
+PER_BABY += len(ALERTS) + 2
 ACCOUNT_READINGS = 3 + len(EXTRA_ACCOUNT_SENSORS) + len(INSIGHT_ACCOUNT_SENSORS)
 
 

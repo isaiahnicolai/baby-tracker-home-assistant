@@ -49,6 +49,697 @@
     'state': 'off',
   })
 # ---
+# name: test_binary_sensors[binary_sensor.baby_one_feed_due-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ANY>,
+    'device_class': None,
+    'device_id': <ANY>,
+    'disabled_by': None,
+    'domain': 'binary_sensor',
+    'entity_category': None,
+    'entity_id': 'binary_sensor.baby_one_feed_due',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Feed due',
+    'options': dict({
+    }),
+    'original_device_class': <BinarySensorDeviceClass.PROBLEM: 'problem'>,
+    'original_icon': None,
+    'original_name': 'Feed due',
+    'platform': 'baby_tracker',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'feed_due',
+    'unique_id': '11111111-AAAA-4AAA-8AAA-000000000001_feed_due',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_binary_sensors[binary_sensor.baby_one_feed_due-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      'age_bracket': None,
+      'alert_type': 'feed_due',
+      'baby_age_days': 54,
+      'current_value': '2026-10-25T16:00:00+00:00',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+      'dismissed': False,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Baby One Feed due',
+      'raw_condition': False,
+      'threshold': None,
+    }),
+    'context': <ANY>,
+    'entity_id': 'binary_sensor.baby_one_feed_due',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'off',
+  })
+# ---
+# name: test_binary_sensors[binary_sensor.baby_one_feeding_overdue-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ANY>,
+    'device_class': None,
+    'device_id': <ANY>,
+    'disabled_by': None,
+    'domain': 'binary_sensor',
+    'entity_category': None,
+    'entity_id': 'binary_sensor.baby_one_feeding_overdue',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Feeding overdue',
+    'options': dict({
+    }),
+    'original_device_class': <BinarySensorDeviceClass.PROBLEM: 'problem'>,
+    'original_icon': None,
+    'original_name': 'Feeding overdue',
+    'platform': 'baby_tracker',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'feeding_overdue',
+    'unique_id': '11111111-AAAA-4AAA-8AAA-000000000001_feeding_overdue',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_binary_sensors[binary_sensor.baby_one_feeding_overdue-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      'age_bracket': '31-90d',
+      'alert_type': 'feeding_overdue',
+      'baby_age_days': 54,
+      'current_value': 2.0,
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+      'dismissed': False,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Baby One Feeding overdue',
+      'raw_condition': False,
+      'threshold': 4.5,
+    }),
+    'context': <ANY>,
+    'entity_id': 'binary_sensor.baby_one_feeding_overdue',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'off',
+  })
+# ---
+# name: test_binary_sensors[binary_sensor.baby_one_fever-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ANY>,
+    'device_class': None,
+    'device_id': <ANY>,
+    'disabled_by': None,
+    'domain': 'binary_sensor',
+    'entity_category': None,
+    'entity_id': 'binary_sensor.baby_one_fever',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Fever',
+    'options': dict({
+    }),
+    'original_device_class': <BinarySensorDeviceClass.PROBLEM: 'problem'>,
+    'original_icon': None,
+    'original_name': 'Fever',
+    'platform': 'baby_tracker',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'fever',
+    'unique_id': '11111111-AAAA-4AAA-8AAA-000000000001_fever',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_binary_sensors[binary_sensor.baby_one_fever-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      'age_bracket': None,
+      'alert_type': 'fever',
+      'baby_age_days': 54,
+      'current_value': None,
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+      'dismissed': False,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Baby One Fever',
+      'raw_condition': False,
+      'reason': 'not_tracked',
+      'threshold': None,
+    }),
+    'context': <ANY>,
+    'entity_id': 'binary_sensor.baby_one_fever',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'off',
+  })
+# ---
+# name: test_binary_sensors[binary_sensor.baby_one_intake_low-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ANY>,
+    'device_class': None,
+    'device_id': <ANY>,
+    'disabled_by': None,
+    'domain': 'binary_sensor',
+    'entity_category': None,
+    'entity_id': 'binary_sensor.baby_one_intake_low',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Intake low',
+    'options': dict({
+    }),
+    'original_device_class': <BinarySensorDeviceClass.PROBLEM: 'problem'>,
+    'original_icon': None,
+    'original_name': 'Intake low',
+    'platform': 'baby_tracker',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'intake_low',
+    'unique_id': '11111111-AAAA-4AAA-8AAA-000000000001_intake_low',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_binary_sensors[binary_sensor.baby_one_intake_low-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      'age_bracket': 'ml in 24h',
+      'alert_type': 'intake_low',
+      'baby_age_days': 54,
+      'current_value': 208,
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+      'dismissed': False,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Baby One Intake low',
+      'raw_condition': False,
+      'threshold': None,
+    }),
+    'context': <ANY>,
+    'entity_id': 'binary_sensor.baby_one_intake_low',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'off',
+  })
+# ---
+# name: test_binary_sensors[binary_sensor.baby_one_long_sleep-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ANY>,
+    'device_class': None,
+    'device_id': <ANY>,
+    'disabled_by': None,
+    'domain': 'binary_sensor',
+    'entity_category': None,
+    'entity_id': 'binary_sensor.baby_one_long_sleep',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Long sleep',
+    'options': dict({
+    }),
+    'original_device_class': <BinarySensorDeviceClass.PROBLEM: 'problem'>,
+    'original_icon': None,
+    'original_name': 'Long sleep',
+    'platform': 'baby_tracker',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'long_sleep',
+    'unique_id': '11111111-AAAA-4AAA-8AAA-000000000001_long_sleep',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_binary_sensors[binary_sensor.baby_one_long_sleep-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      'age_bracket': '31-90d',
+      'alert_type': 'long_sleep',
+      'baby_age_days': 54,
+      'current_value': None,
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+      'dismissed': False,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Baby One Long sleep',
+      'raw_condition': False,
+      'threshold': 6.0,
+    }),
+    'context': <ANY>,
+    'entity_id': 'binary_sensor.baby_one_long_sleep',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'off',
+  })
+# ---
+# name: test_binary_sensors[binary_sensor.baby_one_low_wet_diapers-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ANY>,
+    'device_class': None,
+    'device_id': <ANY>,
+    'disabled_by': None,
+    'domain': 'binary_sensor',
+    'entity_category': None,
+    'entity_id': 'binary_sensor.baby_one_low_wet_diapers',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Low wet diapers',
+    'options': dict({
+    }),
+    'original_device_class': <BinarySensorDeviceClass.PROBLEM: 'problem'>,
+    'original_icon': None,
+    'original_name': 'Low wet diapers',
+    'platform': 'baby_tracker',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'low_wet_diapers',
+    'unique_id': '11111111-AAAA-4AAA-8AAA-000000000001_low_wet_diapers',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_binary_sensors[binary_sensor.baby_one_low_wet_diapers-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      'age_bracket': '>3d, after 20:00',
+      'alert_type': 'low_wet_diapers',
+      'baby_age_days': 54,
+      'current_value': 1,
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+      'dismissed': False,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Baby One Low wet diapers',
+      'raw_condition': False,
+      'threshold': 4,
+    }),
+    'context': <ANY>,
+    'entity_id': 'binary_sensor.baby_one_low_wet_diapers',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'off',
+  })
+# ---
+# name: test_binary_sensors[binary_sensor.baby_one_nap_running_long-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ANY>,
+    'device_class': None,
+    'device_id': <ANY>,
+    'disabled_by': None,
+    'domain': 'binary_sensor',
+    'entity_category': None,
+    'entity_id': 'binary_sensor.baby_one_nap_running_long',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Nap running long',
+    'options': dict({
+    }),
+    'original_device_class': <BinarySensorDeviceClass.PROBLEM: 'problem'>,
+    'original_icon': None,
+    'original_name': 'Nap running long',
+    'platform': 'baby_tracker',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'wake_overdue',
+    'unique_id': '11111111-AAAA-4AAA-8AAA-000000000001_wake_overdue',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_binary_sensors[binary_sensor.baby_one_nap_running_long-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      'age_bracket': 'minutes past the expected wake time',
+      'alert_type': 'wake_overdue',
+      'asleep_since': None,
+      'baby_age_days': 54,
+      'current_value': None,
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+      'dismissed': False,
+      'expected_wake_at': None,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Baby One Nap running long',
+      'raw_condition': False,
+      'threshold': 30,
+    }),
+    'context': <ANY>,
+    'entity_id': 'binary_sensor.baby_one_nap_running_long',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'off',
+  })
+# ---
+# name: test_binary_sensors[binary_sensor.baby_one_night_mode-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ANY>,
+    'device_class': None,
+    'device_id': <ANY>,
+    'disabled_by': None,
+    'domain': 'binary_sensor',
+    'entity_category': None,
+    'entity_id': 'binary_sensor.baby_one_night_mode',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Night mode',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Night mode',
+    'platform': 'baby_tracker',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'night_mode',
+    'unique_id': '11111111-AAAA-4AAA-8AAA-000000000001_night_mode',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_binary_sensors[binary_sensor.baby_one_night_mode-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      'current_duration': 0,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Baby One Night mode',
+      'night_end_hour': 7,
+      'night_start_hour': 19,
+      'sleep_start': None,
+    }),
+    'context': <ANY>,
+    'entity_id': 'binary_sensor.baby_one_night_mode',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'off',
+  })
+# ---
+# name: test_binary_sensors[binary_sensor.baby_one_no_poop-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ANY>,
+    'device_class': None,
+    'device_id': <ANY>,
+    'disabled_by': None,
+    'domain': 'binary_sensor',
+    'entity_category': None,
+    'entity_id': 'binary_sensor.baby_one_no_poop',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'No poop',
+    'options': dict({
+    }),
+    'original_device_class': <BinarySensorDeviceClass.PROBLEM: 'problem'>,
+    'original_icon': None,
+    'original_name': 'No poop',
+    'platform': 'baby_tracker',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'no_poop',
+    'unique_id': '11111111-AAAA-4AAA-8AAA-000000000001_no_poop',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_binary_sensors[binary_sensor.baby_one_no_poop-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      'age_bracket': '43-180d',
+      'alert_type': 'no_poop',
+      'baby_age_days': 54,
+      'current_value': None,
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+      'dismissed': False,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Baby One No poop',
+      'raw_condition': False,
+      'threshold': 48,
+    }),
+    'context': <ANY>,
+    'entity_id': 'binary_sensor.baby_one_no_poop',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'off',
+  })
+# ---
+# name: test_binary_sensors[binary_sensor.baby_one_nursing-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ANY>,
+    'device_class': None,
+    'device_id': <ANY>,
+    'disabled_by': None,
+    'domain': 'binary_sensor',
+    'entity_category': None,
+    'entity_id': 'binary_sensor.baby_one_nursing',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Nursing',
+    'options': dict({
+    }),
+    'original_device_class': <BinarySensorDeviceClass.RUNNING: 'running'>,
+    'original_icon': None,
+    'original_name': 'Nursing',
+    'platform': 'baby_tracker',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'nursing',
+    'unique_id': '11111111-AAAA-4AAA-8AAA-000000000001_nursing',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_binary_sensors[binary_sensor.baby_one_nursing-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'running',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Baby One Nursing',
+    }),
+    'context': <ANY>,
+    'entity_id': 'binary_sensor.baby_one_nursing',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'off',
+  })
+# ---
+# name: test_binary_sensors[binary_sensor.baby_one_sleep_due-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ANY>,
+    'device_class': None,
+    'device_id': <ANY>,
+    'disabled_by': None,
+    'domain': 'binary_sensor',
+    'entity_category': None,
+    'entity_id': 'binary_sensor.baby_one_sleep_due',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Sleep due',
+    'options': dict({
+    }),
+    'original_device_class': <BinarySensorDeviceClass.PROBLEM: 'problem'>,
+    'original_icon': None,
+    'original_name': 'Sleep due',
+    'platform': 'baby_tracker',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'sleep_due',
+    'unique_id': '11111111-AAAA-4AAA-8AAA-000000000001_sleep_due',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_binary_sensors[binary_sensor.baby_one_sleep_due-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      'age_bracket': 'hours awake',
+      'alert_type': 'sleep_due',
+      'awake_since': '2026-10-25T14:15:00+00:00',
+      'baby_age_days': 54,
+      'current_value': '2026-10-25T15:30:00+00:00',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+      'dismissed': False,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Baby One Sleep due',
+      'next_sleep_at': '2026-10-25T15:30:00+00:00',
+      'raw_condition': False,
+      'threshold': 1.25,
+      'wake_window_hours': 1.25,
+    }),
+    'context': <ANY>,
+    'entity_id': 'binary_sensor.baby_one_sleep_due',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'off',
+  })
+# ---
+# name: test_binary_sensors[binary_sensor.baby_one_wake_to_feed-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ANY>,
+    'device_class': None,
+    'device_id': <ANY>,
+    'disabled_by': None,
+    'domain': 'binary_sensor',
+    'entity_category': None,
+    'entity_id': 'binary_sensor.baby_one_wake_to_feed',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Wake to feed',
+    'options': dict({
+    }),
+    'original_device_class': <BinarySensorDeviceClass.PROBLEM: 'problem'>,
+    'original_icon': None,
+    'original_name': 'Wake to feed',
+    'platform': 'baby_tracker',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'wake_to_feed',
+    'unique_id': '11111111-AAAA-4AAA-8AAA-000000000001_wake_to_feed',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_binary_sensors[binary_sensor.baby_one_wake_to_feed-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      'age_bracket': 'hours between feeds',
+      'alert_type': 'wake_to_feed',
+      'baby_age_days': 54,
+      'current_value': '2026-10-25T18:00:00+00:00',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+      'dismissed': False,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Baby One Wake to feed',
+      'raw_condition': False,
+      'threshold': 5.0,
+    }),
+    'context': <ANY>,
+    'entity_id': 'binary_sensor.baby_one_wake_to_feed',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'off',
+  })
+# ---
 # name: test_binary_sensors[binary_sensor.baby_two_asleep-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
@@ -97,5 +788,700 @@
     'last_reported': <ANY>,
     'last_updated': <ANY>,
     'state': 'on',
+  })
+# ---
+# name: test_binary_sensors[binary_sensor.baby_two_feed_due-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ANY>,
+    'device_class': None,
+    'device_id': <ANY>,
+    'disabled_by': None,
+    'domain': 'binary_sensor',
+    'entity_category': None,
+    'entity_id': 'binary_sensor.baby_two_feed_due',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Feed due',
+    'options': dict({
+    }),
+    'original_device_class': <BinarySensorDeviceClass.PROBLEM: 'problem'>,
+    'original_icon': None,
+    'original_name': 'Feed due',
+    'platform': 'baby_tracker',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'feed_due',
+    'unique_id': '22222222-BBBB-4BBB-8BBB-000000000002_feed_due',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_binary_sensors[binary_sensor.baby_two_feed_due-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      'age_bracket': None,
+      'alert_type': 'feed_due',
+      'baby_age_days': 54,
+      'current_value': None,
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+      'dismissed': False,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Baby Two Feed due',
+      'raw_condition': False,
+      'reason': 'not_tracked',
+      'threshold': None,
+    }),
+    'context': <ANY>,
+    'entity_id': 'binary_sensor.baby_two_feed_due',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'off',
+  })
+# ---
+# name: test_binary_sensors[binary_sensor.baby_two_feeding_overdue-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ANY>,
+    'device_class': None,
+    'device_id': <ANY>,
+    'disabled_by': None,
+    'domain': 'binary_sensor',
+    'entity_category': None,
+    'entity_id': 'binary_sensor.baby_two_feeding_overdue',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Feeding overdue',
+    'options': dict({
+    }),
+    'original_device_class': <BinarySensorDeviceClass.PROBLEM: 'problem'>,
+    'original_icon': None,
+    'original_name': 'Feeding overdue',
+    'platform': 'baby_tracker',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'feeding_overdue',
+    'unique_id': '22222222-BBBB-4BBB-8BBB-000000000002_feeding_overdue',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_binary_sensors[binary_sensor.baby_two_feeding_overdue-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      'age_bracket': None,
+      'alert_type': 'feeding_overdue',
+      'baby_age_days': 54,
+      'current_value': None,
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+      'dismissed': False,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Baby Two Feeding overdue',
+      'raw_condition': False,
+      'reason': 'not_tracked',
+      'threshold': None,
+    }),
+    'context': <ANY>,
+    'entity_id': 'binary_sensor.baby_two_feeding_overdue',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'off',
+  })
+# ---
+# name: test_binary_sensors[binary_sensor.baby_two_fever-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ANY>,
+    'device_class': None,
+    'device_id': <ANY>,
+    'disabled_by': None,
+    'domain': 'binary_sensor',
+    'entity_category': None,
+    'entity_id': 'binary_sensor.baby_two_fever',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Fever',
+    'options': dict({
+    }),
+    'original_device_class': <BinarySensorDeviceClass.PROBLEM: 'problem'>,
+    'original_icon': None,
+    'original_name': 'Fever',
+    'platform': 'baby_tracker',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'fever',
+    'unique_id': '22222222-BBBB-4BBB-8BBB-000000000002_fever',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_binary_sensors[binary_sensor.baby_two_fever-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      'age_bracket': None,
+      'alert_type': 'fever',
+      'baby_age_days': 54,
+      'current_value': None,
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+      'dismissed': False,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Baby Two Fever',
+      'raw_condition': False,
+      'reason': 'not_tracked',
+      'threshold': None,
+    }),
+    'context': <ANY>,
+    'entity_id': 'binary_sensor.baby_two_fever',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'off',
+  })
+# ---
+# name: test_binary_sensors[binary_sensor.baby_two_intake_low-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ANY>,
+    'device_class': None,
+    'device_id': <ANY>,
+    'disabled_by': None,
+    'domain': 'binary_sensor',
+    'entity_category': None,
+    'entity_id': 'binary_sensor.baby_two_intake_low',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Intake low',
+    'options': dict({
+    }),
+    'original_device_class': <BinarySensorDeviceClass.PROBLEM: 'problem'>,
+    'original_icon': None,
+    'original_name': 'Intake low',
+    'platform': 'baby_tracker',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'intake_low',
+    'unique_id': '22222222-BBBB-4BBB-8BBB-000000000002_intake_low',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_binary_sensors[binary_sensor.baby_two_intake_low-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      'age_bracket': None,
+      'alert_type': 'intake_low',
+      'baby_age_days': 54,
+      'current_value': None,
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+      'dismissed': False,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Baby Two Intake low',
+      'raw_condition': False,
+      'reason': 'not_tracked',
+      'threshold': None,
+    }),
+    'context': <ANY>,
+    'entity_id': 'binary_sensor.baby_two_intake_low',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'off',
+  })
+# ---
+# name: test_binary_sensors[binary_sensor.baby_two_long_sleep-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ANY>,
+    'device_class': None,
+    'device_id': <ANY>,
+    'disabled_by': None,
+    'domain': 'binary_sensor',
+    'entity_category': None,
+    'entity_id': 'binary_sensor.baby_two_long_sleep',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Long sleep',
+    'options': dict({
+    }),
+    'original_device_class': <BinarySensorDeviceClass.PROBLEM: 'problem'>,
+    'original_icon': None,
+    'original_name': 'Long sleep',
+    'platform': 'baby_tracker',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'long_sleep',
+    'unique_id': '22222222-BBBB-4BBB-8BBB-000000000002_long_sleep',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_binary_sensors[binary_sensor.baby_two_long_sleep-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      'age_bracket': '31-90d',
+      'alert_type': 'long_sleep',
+      'baby_age_days': 54,
+      'current_value': 1.0,
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+      'dismissed': False,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Baby Two Long sleep',
+      'raw_condition': False,
+      'threshold': 6.0,
+    }),
+    'context': <ANY>,
+    'entity_id': 'binary_sensor.baby_two_long_sleep',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'off',
+  })
+# ---
+# name: test_binary_sensors[binary_sensor.baby_two_low_wet_diapers-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ANY>,
+    'device_class': None,
+    'device_id': <ANY>,
+    'disabled_by': None,
+    'domain': 'binary_sensor',
+    'entity_category': None,
+    'entity_id': 'binary_sensor.baby_two_low_wet_diapers',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Low wet diapers',
+    'options': dict({
+    }),
+    'original_device_class': <BinarySensorDeviceClass.PROBLEM: 'problem'>,
+    'original_icon': None,
+    'original_name': 'Low wet diapers',
+    'platform': 'baby_tracker',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'low_wet_diapers',
+    'unique_id': '22222222-BBBB-4BBB-8BBB-000000000002_low_wet_diapers',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_binary_sensors[binary_sensor.baby_two_low_wet_diapers-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      'age_bracket': '>3d, after 20:00',
+      'alert_type': 'low_wet_diapers',
+      'baby_age_days': 54,
+      'current_value': 0,
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+      'dismissed': False,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Baby Two Low wet diapers',
+      'raw_condition': False,
+      'threshold': 4,
+    }),
+    'context': <ANY>,
+    'entity_id': 'binary_sensor.baby_two_low_wet_diapers',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'off',
+  })
+# ---
+# name: test_binary_sensors[binary_sensor.baby_two_nap_running_long-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ANY>,
+    'device_class': None,
+    'device_id': <ANY>,
+    'disabled_by': None,
+    'domain': 'binary_sensor',
+    'entity_category': None,
+    'entity_id': 'binary_sensor.baby_two_nap_running_long',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Nap running long',
+    'options': dict({
+    }),
+    'original_device_class': <BinarySensorDeviceClass.PROBLEM: 'problem'>,
+    'original_icon': None,
+    'original_name': 'Nap running long',
+    'platform': 'baby_tracker',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'wake_overdue',
+    'unique_id': '22222222-BBBB-4BBB-8BBB-000000000002_wake_overdue',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_binary_sensors[binary_sensor.baby_two_nap_running_long-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      'age_bracket': 'minutes past the expected wake time',
+      'alert_type': 'wake_overdue',
+      'asleep_since': '2026-10-25T14:00:00+00:00',
+      'baby_age_days': 54,
+      'current_value': '2026-10-25T15:00:00+00:00',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+      'dismissed': False,
+      'expected_wake_at': '2026-10-25T15:00:00+00:00',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Baby Two Nap running long',
+      'raw_condition': False,
+      'threshold': 30,
+    }),
+    'context': <ANY>,
+    'entity_id': 'binary_sensor.baby_two_nap_running_long',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'off',
+  })
+# ---
+# name: test_binary_sensors[binary_sensor.baby_two_night_mode-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ANY>,
+    'device_class': None,
+    'device_id': <ANY>,
+    'disabled_by': None,
+    'domain': 'binary_sensor',
+    'entity_category': None,
+    'entity_id': 'binary_sensor.baby_two_night_mode',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Night mode',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Night mode',
+    'platform': 'baby_tracker',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'night_mode',
+    'unique_id': '22222222-BBBB-4BBB-8BBB-000000000002_night_mode',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_binary_sensors[binary_sensor.baby_two_night_mode-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      'current_duration': 60,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Baby Two Night mode',
+      'night_end_hour': 7,
+      'night_start_hour': 19,
+      'sleep_start': '2026-10-25T14:00:00+00:00',
+    }),
+    'context': <ANY>,
+    'entity_id': 'binary_sensor.baby_two_night_mode',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'off',
+  })
+# ---
+# name: test_binary_sensors[binary_sensor.baby_two_no_poop-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ANY>,
+    'device_class': None,
+    'device_id': <ANY>,
+    'disabled_by': None,
+    'domain': 'binary_sensor',
+    'entity_category': None,
+    'entity_id': 'binary_sensor.baby_two_no_poop',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'No poop',
+    'options': dict({
+    }),
+    'original_device_class': <BinarySensorDeviceClass.PROBLEM: 'problem'>,
+    'original_icon': None,
+    'original_name': 'No poop',
+    'platform': 'baby_tracker',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'no_poop',
+    'unique_id': '22222222-BBBB-4BBB-8BBB-000000000002_no_poop',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_binary_sensors[binary_sensor.baby_two_no_poop-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      'age_bracket': '43-180d',
+      'alert_type': 'no_poop',
+      'baby_age_days': 54,
+      'current_value': 2.8,
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+      'dismissed': False,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Baby Two No poop',
+      'raw_condition': False,
+      'threshold': 48,
+    }),
+    'context': <ANY>,
+    'entity_id': 'binary_sensor.baby_two_no_poop',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'off',
+  })
+# ---
+# name: test_binary_sensors[binary_sensor.baby_two_nursing-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ANY>,
+    'device_class': None,
+    'device_id': <ANY>,
+    'disabled_by': None,
+    'domain': 'binary_sensor',
+    'entity_category': None,
+    'entity_id': 'binary_sensor.baby_two_nursing',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Nursing',
+    'options': dict({
+    }),
+    'original_device_class': <BinarySensorDeviceClass.RUNNING: 'running'>,
+    'original_icon': None,
+    'original_name': 'Nursing',
+    'platform': 'baby_tracker',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'nursing',
+    'unique_id': '22222222-BBBB-4BBB-8BBB-000000000002_nursing',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_binary_sensors[binary_sensor.baby_two_nursing-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'running',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Baby Two Nursing',
+    }),
+    'context': <ANY>,
+    'entity_id': 'binary_sensor.baby_two_nursing',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'off',
+  })
+# ---
+# name: test_binary_sensors[binary_sensor.baby_two_sleep_due-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ANY>,
+    'device_class': None,
+    'device_id': <ANY>,
+    'disabled_by': None,
+    'domain': 'binary_sensor',
+    'entity_category': None,
+    'entity_id': 'binary_sensor.baby_two_sleep_due',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Sleep due',
+    'options': dict({
+    }),
+    'original_device_class': <BinarySensorDeviceClass.PROBLEM: 'problem'>,
+    'original_icon': None,
+    'original_name': 'Sleep due',
+    'platform': 'baby_tracker',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'sleep_due',
+    'unique_id': '22222222-BBBB-4BBB-8BBB-000000000002_sleep_due',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_binary_sensors[binary_sensor.baby_two_sleep_due-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      'age_bracket': 'hours awake',
+      'alert_type': 'sleep_due',
+      'awake_since': None,
+      'baby_age_days': 54,
+      'current_value': None,
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+      'dismissed': False,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Baby Two Sleep due',
+      'next_sleep_at': None,
+      'raw_condition': False,
+      'threshold': None,
+      'wake_window_hours': None,
+    }),
+    'context': <ANY>,
+    'entity_id': 'binary_sensor.baby_two_sleep_due',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'off',
+  })
+# ---
+# name: test_binary_sensors[binary_sensor.baby_two_wake_to_feed-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ANY>,
+    'device_class': None,
+    'device_id': <ANY>,
+    'disabled_by': None,
+    'domain': 'binary_sensor',
+    'entity_category': None,
+    'entity_id': 'binary_sensor.baby_two_wake_to_feed',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Wake to feed',
+    'options': dict({
+    }),
+    'original_device_class': <BinarySensorDeviceClass.PROBLEM: 'problem'>,
+    'original_icon': None,
+    'original_name': 'Wake to feed',
+    'platform': 'baby_tracker',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'wake_to_feed',
+    'unique_id': '22222222-BBBB-4BBB-8BBB-000000000002_wake_to_feed',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_binary_sensors[binary_sensor.baby_two_wake_to_feed-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      'age_bracket': None,
+      'alert_type': 'wake_to_feed',
+      'baby_age_days': 54,
+      'current_value': None,
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
+      'dismissed': False,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Baby Two Wake to feed',
+      'raw_condition': False,
+      'reason': 'not_tracked',
+      'threshold': None,
+    }),
+    'context': <ANY>,
+    'entity_id': 'binary_sensor.baby_two_wake_to_feed',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'off',
   })
 # ---

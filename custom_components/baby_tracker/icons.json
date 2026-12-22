@@ -7,6 +7,48 @@
           "on": "mdi:sleep",
           "off": "mdi:sleep-off"
         }
+      },
+      "feeding_overdue": {
+        "default": "mdi:baby-bottle"
+      },
+      "no_poop": {
+        "default": "mdi:emoticon-poop"
+      },
+      "low_wet_diapers": {
+        "default": "mdi:water-alert"
+      },
+      "fever": {
+        "default": "mdi:thermometer-alert"
+      },
+      "long_sleep": {
+        "default": "mdi:sleep"
+      },
+      "intake_low": {
+        "default": "mdi:baby-bottle-outline"
+      },
+      "feed_due": {
+        "default": "mdi:clock-alert-outline"
+      },
+      "wake_to_feed": {
+        "default": "mdi:alarm-bell"
+      },
+      "sleep_due": {
+        "default": "mdi:sleep"
+      },
+      "wake_overdue": {
+        "default": "mdi:alarm-snooze"
+      },
+      "night_mode": {
+        "default": "mdi:white-balance-sunny",
+        "state": {
+          "on": "mdi:moon-waning-crescent"
+        }
+      },
+      "nursing": {
+        "default": "mdi:mother-nurse"
+      },
+      "sleep_source_active": {
+        "default": "mdi:bed-clock"
       }
     },
     "button": {
@@ -24,6 +66,39 @@
       },
       "discard_nursing": {
         "default": "mdi:timer-off"
+      },
+      "log_bath": {
+        "default": "mdi:shower"
+      },
+      "start_sleep": {
+        "default": "mdi:sleep"
+      },
+      "end_sleep": {
+        "default": "mdi:sleep-off"
+      },
+      "give_medicine": {
+        "default": "mdi:pill"
+      },
+      "sync_now": {
+        "default": "mdi:sync"
+      },
+      "force_resync": {
+        "default": "mdi:database-sync"
+      },
+      "start_nursing_left": {
+        "default": "mdi:arrow-left-bold-circle"
+      },
+      "start_nursing_right": {
+        "default": "mdi:arrow-right-bold-circle"
+      },
+      "end_nursing": {
+        "default": "mdi:stop-circle"
+      },
+      "log_tummy_time": {
+        "default": "mdi:human-baby-changing-table"
+      },
+      "undo_last": {
+        "default": "mdi:undo"
       }
     },
     "sensor": {
@@ -260,6 +335,25 @@
     "image": {
       "photo": {
         "default": "mdi:account-box"
+      }
+    },
+    "number": {
+      "bottle_size": {
+        "default": "mdi:cup-water"
+      },
+      "medicine_amount": {
+        "default": "mdi:eyedropper"
+      },
+      "tummy_time_minutes": {
+        "default": "mdi:timer-outline"
+      }
+    },
+    "select": {
+      "bottle_type": {
+        "default": "mdi:baby-bottle-outline"
+      },
+      "medicine": {
+        "default": "mdi:pill"
       }
     }
   },

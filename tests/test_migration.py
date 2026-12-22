@@ -118,6 +118,14 @@ def old_entity(
         ("system_next_feed_due", f"{ENTRY_ID}_next_feed_due", False),
         ("sync_now", f"{ENTRY_ID}_sync_now", False),
         ("force_resync", f"{ENTRY_ID}_force_resync", False),
+        # Fork: the alerts, controls and buttons keep their keys (step 4).
+        (f"{BABY_ONE_ID}_feeding_overdue", f"{BABY_ONE_ID}_feeding_overdue", False),
+        (f"{BABY_ONE_ID}_bottle_size", f"{BABY_ONE_ID}_bottle_size", False),
+        (f"{BABY_ONE_ID}_bottle_type", f"{BABY_ONE_ID}_bottle_type", False),
+        (f"{BABY_ONE_ID}_give_medicine", f"{BABY_ONE_ID}_give_medicine", False),
+        (f"{BABY_ONE_ID}_add_3oz_bottle", "", False),
+        (f"{BABY_ONE_ID}_add_8oz_bottle", "", False),
+        (f"{BABY_ONE_ID}_give_tylenol", "", False),
     ],
 )
 def test_a_1x_unique_id_maps_to_its_new_form(old: str, new: str, shared: bool) -> None:

@@ -51,7 +51,16 @@ RENAMED_KEYS = {
 
 # 1.x keys of entities 2.0 doesn't have: the "... time" sensors repeat what Last diaper, Last feed
 # and Last sleep now show (their time), and nothing waits to upload since writes are confirmed.
-REMOVED_KEYS = ("last_diaper_time", "last_feeding_time", "last_sleep_time", "pending_uploads")
+REMOVED_KEYS = (
+    "last_diaper_time",
+    "last_feeding_time",
+    "last_sleep_time",
+    "pending_uploads",
+    # The fixed-size bottle and Tylenol buttons, off by default in 1.x since the Bottle and Give
+    # medicine buttons replaced them.
+    *(f"add_{size}oz_bottle" for size in range(3, 9)),
+    "give_tylenol",
+)
 
 # 1.x keys of entities that belonged to the account rather than a baby.
 ACCOUNT_KEYS = ("sync_now", "force_resync")

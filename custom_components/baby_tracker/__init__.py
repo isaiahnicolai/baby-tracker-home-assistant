@@ -26,6 +26,7 @@ from .coordinator import (
 )
 from .legacy import LEGACY_VERSIONS, async_migrate_legacy_entry
 from .services import async_setup_services  # Core PR 9
+from .sleep_source import async_start_sleep_sources, sleep_source_storage_key  # Fork
 from .sync_group import forget_group_change  # Core PR 27
 from .timer_state import (  # Core PR 18
     nursing_storage_key,
@@ -37,6 +38,8 @@ PLATFORMS: list[Platform] = [
     Platform.BINARY_SENSOR,  # Core PR 8
     Platform.BUTTON,  # Core PR 14
     Platform.IMAGE,  # Core PR 23
+    Platform.NUMBER,  # Fork
+    Platform.SELECT,  # Fork
     Platform.SENSOR,
     Platform.SWITCH,  # Core PR 17
 ]
@@ -72,6 +75,7 @@ async def async_setup_entry(
     await coordinator.async_config_entry_first_refresh()
 
     entry.runtime_data = coordinator
+    await async_start_sleep_sources(hass, coordinator)  # Fork
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True  # HACS-only: core's entry methods return None (2026.11 and later)
 
@@ -107,6 +111,8 @@ async def async_remove_entry(hass: HomeAssistant, entry: BabyTrackerConfigEntry)
     await Store(hass, STORAGE_VERSION, nursing_storage_key(entry.entry_id)).async_remove()
     # Core PR 21
     await Store(hass, STORAGE_VERSION, pump_storage_key(entry.entry_id)).async_remove()
+    # Fork
+    await Store(hass, STORAGE_VERSION, sleep_source_storage_key(entry.entry_id)).async_remove()
 
 
 # Core PR 6

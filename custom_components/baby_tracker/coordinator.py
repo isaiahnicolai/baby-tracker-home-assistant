@@ -55,7 +55,7 @@ from .const import (
     STORAGE_VERSION,
     is_account_identifier,  # Core PR 6
 )
-from .extras import AccountExtras, BabyExtras, account_extras, baby_extras
+from .extras import AccountExtras, BabyExtras, account_extras, baby_extras, medicine_option
 from .guard import TimerGuard  # Core PR 18
 from .pictures import PictureCache  # Core PR 23
 from .predictions import baby_insights
@@ -424,7 +424,13 @@ class BabyTrackerCoordinator(DataUpdateCoordinator[BabyTrackerData]):
                 )
                 for baby_id in babies
             },
-            "account": account_extras(records),
+            "account": account_extras(
+                records,
+                tuple(
+                    medicine_option(choice.name, choice.selection)
+                    for choice in self.engine.medicine_choices()
+                ),
+            ),
         }
 
     # Core PR 29

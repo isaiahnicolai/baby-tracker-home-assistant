@@ -12,6 +12,8 @@ from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry, snapshot_platform
 from syrupy.assertion import SnapshotAssertion
 
+from custom_components.baby_tracker.extra_button import EXTRA_BABY_BUTTONS
+
 from . import NOW, get_baby_device, setup_integration
 from .factories import (
     BABY_ONE_ID,
@@ -20,6 +22,9 @@ from .factories import (
 )
 from .fake_server import FakeServer
 from .helpers import button
+
+# Fork: the buttons extra_button.py adds.
+FORK_BUTTONS = {d.translation_key for d in EXTRA_BABY_BUTTONS}
 
 
 @pytest.fixture(autouse=True)
@@ -56,7 +61,9 @@ async def test_each_baby_gets_wet_dirty_mixed_bottle_and_discard_nursing_buttons
         device = get_baby_device(devices, baby_id)
         assert device is not None
         buttons = [
-            e for e in er.async_entries_for_device(entities, device.id) if e.domain == "button"
+            e
+            for e in er.async_entries_for_device(entities, device.id)
+            if e.domain == "button" and e.translation_key not in FORK_BUTTONS
         ]
         assert {b.translation_key for b in buttons} == {
             "wet_diaper",

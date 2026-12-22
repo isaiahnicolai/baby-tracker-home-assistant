@@ -20,6 +20,8 @@ from custom_components.baby_tracker.const import (
     CONF_BOTTLE_TYPE,
     CONF_BOTTLE_UNIT,
 )
+from custom_components.baby_tracker.fork_options import CONF_CONFIGURE_BABIES
+from custom_components.baby_tracker.fork_options_flow import ALERT_KEYS
 
 from . import NOW, sync_interval
 from .fake_server import FakeServer
@@ -33,10 +35,16 @@ from .helpers import (
 
 
 def schema_defaults(result: ConfigFlowResult) -> dict[str, Any]:
-    return {str(key): key.default() for key in result["data_schema"].schema}
+    return {
+        str(key): key.default()
+        for key in result["data_schema"].schema
+        if str(key) in BOTTLE_OPTIONS  # Fork: the alert fields have no defaults
+    }
 
 
 BOTTLE_OPTIONS = {CONF_BOTTLE_SIZE, CONF_BOTTLE_UNIT, CONF_BOTTLE_TYPE}
+# Fork: the form also has the alert settings (fork_options_flow.py).
+FORM_FIELDS = BOTTLE_OPTIONS | {*ALERT_KEYS, CONF_CONFIGURE_BABIES}
 
 
 @pytest.fixture(autouse=True)
@@ -210,7 +218,7 @@ async def test_the_options_flow_has_the_bottle_fields_and_no_interval(
     result = await hass.config_entries.options.async_init(init_integration.entry_id)
 
     assert result["type"] is FlowResultType.FORM
-    assert {str(key) for key in result["data_schema"].schema} == BOTTLE_OPTIONS
+    assert {str(key) for key in result["data_schema"].schema} == FORM_FIELDS
 
 
 async def test_the_options_flow_refuses_an_interval(
@@ -253,7 +261,7 @@ async def test_saving_the_options_drops_a_legacy_interval(
     entry = await entry_with_options(hass, {LEGACY_INTERVAL: 15, CONF_BOTTLE_SIZE: 6})
 
     result = await hass.config_entries.options.async_init(entry.entry_id)
-    assert {str(key) for key in result["data_schema"].schema} == BOTTLE_OPTIONS
+    assert {str(key) for key in result["data_schema"].schema} == FORM_FIELDS
     await hass.config_entries.options.async_configure(
         result["flow_id"],
         {CONF_BOTTLE_SIZE: 6, CONF_BOTTLE_UNIT: "fl. oz.", CONF_BOTTLE_TYPE: "formula"},

@@ -185,11 +185,21 @@ class BabyExtras:
 
 
 @dataclass(frozen=True, slots=True)
+class MedicineOption:
+    """A medicine on the account's list, for the Medicine select."""
+
+    name: str
+    dose: float | None = None  # its usual dose, when it has one above zero
+    unit: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
 class AccountExtras:
     """Figures for the whole account."""
 
     pumped_ml: float = 0.0
     fed_ml: float = 0.0
+    medicines: tuple[MedicineOption, ...] = ()
 
     @property
     def inventory_ml(self) -> float:
@@ -319,7 +329,21 @@ def baby_extras(
     )
 
 
-def account_extras(records: Iterable[Record]) -> AccountExtras:
+def medicine_option(name: str, selection: Mapping[str, object]) -> MedicineOption:
+    """Return a medicine from its pick-list entry, with its usual dose and unit."""
+    dose = selection.get("amountPerTime")
+    usual = (
+        float(dose)
+        if isinstance(dose, int | float) and not isinstance(dose, bool) and dose > 0
+        else None
+    )
+    unit = selection.get("unit")
+    return MedicineOption(name, usual, unit if isinstance(unit, str) and unit else None)
+
+
+def account_extras(
+    records: Iterable[Record], medicines: tuple[MedicineOption, ...] = ()
+) -> AccountExtras:
     """Work out the account's figures."""
     pumped = fed = 0.0
     for record in records:
@@ -329,4 +353,4 @@ def account_extras(records: Iterable[Record]) -> AccountExtras:
             pumped += _pump_ml(record)
         elif isinstance(record, Pumped):
             fed += milliliters(record.volume)
-    return AccountExtras(round(pumped, 1), round(fed, 1))
+    return AccountExtras(round(pumped, 1), round(fed, 1), medicines)

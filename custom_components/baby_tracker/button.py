@@ -10,6 +10,14 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .coordinator import BabyTrackerConfigEntry, BabyTrackerCoordinator
 from .entity import BabyTrackerBabyEntity
+from .extra_button import (  # Fork
+    EXTRA_BABY_BUTTONS,
+    FORCE_RESYNC,
+    SYNC_NOW,
+    BabyTrackerExtraButton,
+    BabyTrackerForceResyncButton,
+    BabyTrackerSyncButton,
+)
 from .writes import (
     async_discard_nursing,  # Core PR 20
     async_log_configured_bottle,  # Core PR 15
@@ -81,7 +89,18 @@ async def async_setup_entry(
             for baby_id in new
             for description in BUTTONS
         )
+        async_add_entities(  # Fork: extra_button.py
+            BabyTrackerExtraButton(coordinator, description, baby_id)
+            for baby_id in new
+            for description in EXTRA_BABY_BUTTONS
+        )
 
+    async_add_entities(  # Fork: the account's Sync now and Force resync
+        [
+            BabyTrackerSyncButton(coordinator, SYNC_NOW),
+            BabyTrackerForceResyncButton(coordinator, FORCE_RESYNC),
+        ]
+    )
     _add_new_babies()
     entry.async_on_unload(coordinator.async_add_listener(_add_new_babies))
 

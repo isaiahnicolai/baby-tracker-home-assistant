@@ -38,7 +38,9 @@
   },
   "options": {
     "error": {
-      "bottle_too_large": "That's more than any bottle: use at most 32 fl. oz. or 1000 mL."
+      "bottle_too_large": "That's more than any bottle: use at most 32 fl. oz. or 1000 mL.",
+      "invalid_fever_threshold": "That fever temperature isn't sensible for Home Assistant's unit (95-108 °F or 35-42 °C).",
+      "no_asleep_states": "Choose at least one state that means asleep."
     },
     "step": {
       "init": {
@@ -46,12 +48,42 @@
         "data": {
           "bottle_size": "Bottle size",
           "bottle_unit": "Bottle unit",
-          "bottle_type": "Bottle type"
+          "bottle_type": "Bottle type",
+          "feeding_overdue_hours": "Feeding overdue after (hours)",
+          "low_wet_minimum": "Wet diapers expected per day",
+          "night_start_hour": "Night starts at (hour, 0-23)",
+          "night_end_hour": "Night ends at (hour, 0-23)",
+          "fever_threshold": "Fever temperature",
+          "configure_babies": "Set each baby's sleep source and tracked activities next"
         },
         "data_description": {
           "bottle_size": "How much the Bottle button logs for each press. New installs start at 120 mL of formula in a metric unit system and 4 fl. oz. otherwise.",
           "bottle_unit": "The unit of the bottle size: fl. oz. or mL.",
-          "bottle_type": "Whether the Bottle button logs formula or pumped milk."
+          "bottle_type": "Whether the Bottle button logs formula or pumped milk.",
+          "feeding_overdue_hours": "0 uses the baby's age: 3.5 hours for a newborn, up to 6 hours for older babies.",
+          "low_wet_minimum": "Low wet diapers turns on after 8 PM when the baby has fewer than this many.",
+          "fever_threshold": "In Home Assistant's temperature unit. Leave it empty for 100.4 °F (38.0 °C).",
+          "configure_babies": "Goes on to one step per baby.",
+          "night_start_hour": "From this hour, a sleep counts as night sleep for Night mode.",
+          "night_end_hour": "Night mode ends at this hour."
+        }
+      },
+      "baby": {
+        "title": "Sleep source and tracking for {baby}",
+        "description": "Record {baby}'s sleep from another entity, such as a Snoo, an Owlet or a bed sensor. Leave the entity empty to log sleep by hand only. Below, choose which activities are still logged for {baby}: alerts for the others stay off.",
+        "data": {
+          "sleep_source_entity": "Entity",
+          "sleep_source_asleep_states": "States that mean asleep",
+          "sleep_gap_minutes": "A wake shorter than this doesn't end the sleep (minutes)",
+          "sleep_min_minutes": "Never log a sleep shorter than this (minutes)",
+          "tracked_activities": "Tracked activities"
+        },
+        "data_description": {
+          "sleep_source_asleep_states": "Check the entity's states in Developer tools rather than guessing. Type a value and press Enter to add it.",
+          "tracked_activities": "Auto counts an activity as tracked when it was logged in the last 14 days (every activity for a baby under 14 days old). Pick activities to set them by hand instead.",
+          "sleep_source_entity": "An entity that shows when the baby sleeps, such as an Owlet's sleep state. Leave it empty for none.",
+          "sleep_gap_minutes": "A wake shorter than this is treated as the same sleep.",
+          "sleep_min_minutes": "A sleep shorter than this isn't logged at all."
         }
       }
     }
@@ -68,6 +100,45 @@
     "binary_sensor": {
       "asleep": {
         "name": "Asleep"
+      },
+      "feeding_overdue": {
+        "name": "Feeding overdue"
+      },
+      "no_poop": {
+        "name": "No poop"
+      },
+      "low_wet_diapers": {
+        "name": "Low wet diapers"
+      },
+      "fever": {
+        "name": "Fever"
+      },
+      "long_sleep": {
+        "name": "Long sleep"
+      },
+      "intake_low": {
+        "name": "Intake low"
+      },
+      "feed_due": {
+        "name": "Feed due"
+      },
+      "wake_to_feed": {
+        "name": "Wake to feed"
+      },
+      "sleep_due": {
+        "name": "Sleep due"
+      },
+      "wake_overdue": {
+        "name": "Nap running long"
+      },
+      "night_mode": {
+        "name": "Night mode"
+      },
+      "nursing": {
+        "name": "Nursing"
+      },
+      "sleep_source_active": {
+        "name": "Sleep source"
       }
     },
     "button": {
@@ -85,6 +156,39 @@
       },
       "discard_nursing": {
         "name": "Discard nursing"
+      },
+      "start_sleep": {
+        "name": "Start sleep"
+      },
+      "end_sleep": {
+        "name": "End sleep"
+      },
+      "give_medicine": {
+        "name": "Give medicine"
+      },
+      "start_nursing_left": {
+        "name": "Start nursing left"
+      },
+      "start_nursing_right": {
+        "name": "Start nursing right"
+      },
+      "end_nursing": {
+        "name": "End nursing"
+      },
+      "log_tummy_time": {
+        "name": "Log tummy time"
+      },
+      "undo_last": {
+        "name": "Undo last entry"
+      },
+      "log_bath": {
+        "name": "Log bath"
+      },
+      "sync_now": {
+        "name": "Sync now"
+      },
+      "force_resync": {
+        "name": "Force resync"
       }
     },
     "sensor": {
@@ -417,6 +521,29 @@
     "image": {
       "photo": {
         "name": "Photo"
+      }
+    },
+    "number": {
+      "bottle_size": {
+        "name": "Bottle size"
+      },
+      "medicine_amount": {
+        "name": "Medicine amount"
+      },
+      "tummy_time_minutes": {
+        "name": "Tummy time minutes"
+      }
+    },
+    "select": {
+      "bottle_type": {
+        "name": "Bottle type",
+        "state": {
+          "formula": "Formula",
+          "pumped": "Pumped"
+        }
+      },
+      "medicine": {
+        "name": "Medicine"
       }
     }
   },
@@ -883,6 +1010,18 @@
         "left": "Left",
         "right": "Right"
       }
+    },
+    "tracked_activities": {
+      "options": {
+        "auto": "Auto (the activities logged in the last 14 days)",
+        "feeds": "Feeds",
+        "diapers": "Diapers",
+        "sleep": "Sleep",
+        "pumping": "Pumping",
+        "medicine": "Medicine",
+        "growth": "Growth",
+        "temperature": "Temperature"
+      }
     }
   },
   "exceptions": {
@@ -1017,6 +1156,9 @@
     },
     "invalid_food_unit": {
       "message": "Give a unit for the amount, such as serving."
+    },
+    "no_medicine": {
+      "message": "This account has no medicines to choose from. Add one in the Baby Tracker app."
     }
   },
   "issues": {
