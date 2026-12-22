@@ -108,6 +108,20 @@ def auto_enable_custom_integrations(enable_custom_integrations: None) -> Iterato
     yield
 
 
+# Fork
+@pytest.fixture(autouse=True)
+def no_sentence_check(request: pytest.FixtureRequest) -> Iterator[None]:
+    """Leave out the Assist sentence check, and its repair, except in the tests about it.
+
+    Without it, every setup would raise the repair that offers to install the sentence file.
+    """
+    if request.module.__name__.endswith("test_intents"):
+        yield
+        return
+    with patch("custom_components.baby_tracker.async_watch_sentences"):
+        yield
+
+
 @pytest.fixture
 def mock_setup_entry() -> Generator[AsyncMock]:
     """Override async_setup_entry, so a config flow test doesn't set the integration up."""

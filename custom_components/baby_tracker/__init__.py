@@ -5,6 +5,7 @@ from homeassistant.const import CONF_EMAIL, CONF_PASSWORD, Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv  # Core PR 9
 from homeassistant.helpers import device_registry as dr  # Core PR 6
+from homeassistant.helpers import issue_registry as ir  # Fork
 from homeassistant.helpers.aiohttp_client import async_create_clientsession
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.typing import ConfigType  # Core PR 9
@@ -26,6 +27,7 @@ from .coordinator import (
 )
 from .fork_services import async_setup_fork_services  # Fork
 from .legacy import LEGACY_VERSIONS, async_migrate_legacy_entry
+from .sentences import ISSUE_CUSTOM_SENTENCES, async_watch_sentences  # Fork
 from .services import async_setup_services  # Core PR 9
 from .sleep_source import async_start_sleep_sources, sleep_source_storage_key  # Fork
 from .sync_group import forget_group_change  # Core PR 27
@@ -79,6 +81,7 @@ async def async_setup_entry(
     entry.runtime_data = coordinator
     await async_start_sleep_sources(hass, coordinator)  # Fork
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    async_watch_sentences(hass, entry)  # Fork: the Assist sentences (sentences.py)
     return True  # HACS-only: core's entry methods return None (2026.11 and later)
 
 
@@ -115,6 +118,8 @@ async def async_remove_entry(hass: HomeAssistant, entry: BabyTrackerConfigEntry)
     await Store(hass, STORAGE_VERSION, pump_storage_key(entry.entry_id)).async_remove()
     # Fork
     await Store(hass, STORAGE_VERSION, sleep_source_storage_key(entry.entry_id)).async_remove()
+    if not hass.config_entries.async_loaded_entries(DOMAIN):
+        ir.async_delete_issue(hass, DOMAIN, ISSUE_CUSTOM_SENTENCES)
 
 
 # Core PR 6

@@ -1459,6 +1459,23 @@
           "reload_failed": "The account couldn't load yet. The saved sync data is cleared, and this repair goes away once syncing works. If it doesn't, fix the repair again."
         }
       }
+    },
+    "custom_sentences": {
+      "title": "Install the Baby Tracker voice commands",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Install the Baby Tracker voice commands",
+            "description": "Home Assistant only reads Assist sentences from {folder}. Select Submit to write the Baby Tracker sentence file there, with your babies' names filled in, so you can say things like \"{baby} had a wet diaper\" or \"when did {baby} last eat\". An existing baby_tracker.yaml in that folder is replaced.\n\nThe conversation agent is asked to reload the sentences. If a command isn't recognized straight away, restart Home Assistant."
+          }
+        },
+        "error": {
+          "write_failed": "The sentence file couldn't be written. Check the Home Assistant log, and that the configuration folder is writable."
+        },
+        "abort": {
+          "no_entry": "No Baby Tracker account is set up."
+        }
+      }
     }
   }
 }

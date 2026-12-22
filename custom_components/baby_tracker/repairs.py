@@ -1,5 +1,6 @@
 """Repairs: starting over from a sync group that was reset in the app."""
 
+import logging
 from contextlib import AbstractAsyncContextManager, nullcontext
 from uuid import uuid4
 
@@ -11,7 +12,10 @@ from homeassistant.helpers.storage import Store
 
 from .const import CONF_DEVICE_UUID, STORAGE_VERSION
 from .coordinator import storage_key
+from .sentences import ISSUE_CUSTOM_SENTENCES, async_install_sentences, baby_names  # Fork
 from .writes import forget_gap
+
+_LOGGER = logging.getLogger(__name__)
 
 
 class SyncGroupRepairFlow(RepairsFlow):
@@ -60,10 +64,47 @@ class SyncGroupRepairFlow(RepairsFlow):
         return self.async_create_entry(data={})
 
 
+# Fork
+class SentencesRepairFlow(RepairsFlow):
+    """Write the Assist sentence file, with the babies' names, into the config directory."""
+
+    async def async_step_init(self, user_input: dict[str, str] | None = None) -> RepairsFlowResult:
+        """Go straight to the confirmation."""
+        return await self.async_step_confirm()
+
+    async def async_step_confirm(
+        self, user_input: dict[str, str] | None = None
+    ) -> RepairsFlowResult:
+        """Ask first. On confirm, write the file."""
+        names = [name for name in baby_names(self.hass) if name]
+        if not names:
+            return self.async_abort(reason="no_entry")
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            try:
+                await async_install_sentences(self.hass)
+            except OSError as err:
+                _LOGGER.error("Could not write the Baby Tracker Assist sentences: %s", err)
+                errors["base"] = "write_failed"
+            else:
+                return self.async_create_entry(data={})
+        return self.async_show_form(
+            step_id="confirm",
+            data_schema=probatio.Schema({}),
+            errors=errors,
+            description_placeholders={
+                "folder": self.hass.config.path("custom_sentences"),
+                "baby": names[0],
+            },
+        )
+
+
 async def async_create_fix_flow(
     hass: HomeAssistant,
     issue_id: str,
     data: dict[str, str | int | float | None] | None,
 ) -> RepairsFlow:
-    """Create the flow for the sync group repair, the only fixable issue."""
+    """Create the flow for a fixable issue: the sync group repair, or the Assist sentences."""
+    if issue_id == ISSUE_CUSTOM_SENTENCES:  # Fork
+        return SentencesRepairFlow()
     return SyncGroupRepairFlow(str((data or {})["entry_id"]))
