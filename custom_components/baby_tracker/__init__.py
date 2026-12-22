@@ -24,6 +24,7 @@ from .coordinator import (
     BabyTrackerCoordinator,
     storage_key,
 )
+from .fork_services import async_setup_fork_services  # Fork
 from .legacy import LEGACY_VERSIONS, async_migrate_legacy_entry
 from .services import async_setup_services  # Core PR 9
 from .sleep_source import async_start_sleep_sources, sleep_source_storage_key  # Fork
@@ -52,6 +53,7 @@ CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Register the actions, which belong to the integration rather than to one entry."""
     async_setup_services(hass)
+    async_setup_fork_services(hass)  # Fork
     return True
 
 

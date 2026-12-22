@@ -548,3 +548,288 @@ log_solids:
       example: 6F1C2A3E-0000-4000-8000-000000000003
       selector:
         text:
+
+log_bath:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          filter:
+            - integration: baby_tracker
+    minutes:
+      required: false
+      example: 10
+      selector:
+        number:
+          min: 0
+          max: 1440
+          step: 1
+          mode: box
+    time:
+      required: false
+      selector:
+        datetime:
+    note:
+      required: false
+      selector:
+        text:
+    object_id:
+      required: false
+      example: 6F1C2A3E-0000-4000-8000-000000000003
+      selector:
+        text:
+
+log_growth:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          filter:
+            - integration: baby_tracker
+    weight:
+      required: false
+      example: 12.5
+      selector:
+        number:
+          min: 0.01
+          max: 100
+          step: 0.01
+          mode: box
+    weight_unit:
+      required: false
+      default: lb
+      selector:
+        select:
+          options:
+            - "lb"
+            - "kg"
+    length:
+      required: false
+      example: 24
+      selector:
+        number:
+          min: 0.01
+          max: 200
+          step: 0.01
+          mode: box
+    head:
+      required: false
+      example: 16
+      selector:
+        number:
+          min: 0.01
+          max: 100
+          step: 0.01
+          mode: box
+    length_unit:
+      required: false
+      default: in
+      selector:
+        select:
+          options:
+            - "in"
+            - "cm"
+    time:
+      required: false
+      selector:
+        datetime:
+    note:
+      required: false
+      selector:
+        text:
+    object_id:
+      required: false
+      example: 6F1C2A3E-0000-4000-8000-000000000003
+      selector:
+        text:
+
+log_milestone:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          filter:
+            - integration: baby_tracker
+    milestone:
+      required: true
+      example: First smile
+      selector:
+        text:
+    time:
+      required: false
+      selector:
+        datetime:
+    note:
+      required: false
+      selector:
+        text:
+    object_id:
+      required: false
+      example: 6F1C2A3E-0000-4000-8000-000000000003
+      selector:
+        text:
+
+log_vaccine:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          filter:
+            - integration: baby_tracker
+    vaccine:
+      required: true
+      example: Hepatitis B
+      selector:
+        text:
+    time:
+      required: false
+      selector:
+        datetime:
+    note:
+      required: false
+      selector:
+        text:
+    object_id:
+      required: false
+      example: 6F1C2A3E-0000-4000-8000-000000000003
+      selector:
+        text:
+
+log_joy:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          filter:
+            - integration: baby_tracker
+    note:
+      required: true
+      example: Laughed at the dog for the first time
+      selector:
+        text:
+    time:
+      required: false
+      selector:
+        datetime:
+    object_id:
+      required: false
+      example: 6F1C2A3E-0000-4000-8000-000000000003
+      selector:
+        text:
+
+add_medicine:
+  fields:
+    config_entry_id:
+      required: true
+      selector:
+        config_entry:
+          integration: baby_tracker
+    name:
+      required: true
+      example: Infant Tylenol
+      selector:
+        text:
+    unit:
+      required: true
+      example: ml
+      selector:
+        text:
+    dose:
+      required: true
+      example: 2.5
+      selector:
+        number:
+          min: 0.01
+          max: 1000
+          step: 0.01
+          mode: box
+    interval_hours:
+      required: true
+      example: 6
+      selector:
+        number:
+          min: 1
+          max: 72
+          step: 1
+          mode: box
+    prescription:
+      required: false
+      default: false
+      selector:
+        boolean:
+
+add_food:
+  fields:
+    config_entry_id:
+      required: true
+      selector:
+        config_entry:
+          integration: baby_tracker
+    name:
+      required: true
+      example: Sweet potato
+      selector:
+        text:
+
+delete_record:
+  fields:
+    config_entry_id:
+      required: true
+      selector:
+        config_entry:
+          integration: baby_tracker
+    object_id:
+      required: true
+      example: 6F1C2A3E-0000-4000-8000-000000000003
+      selector:
+        text:
+
+list_babies:
+  fields:
+    config_entry_id:
+      required: false
+      selector:
+        config_entry:
+          integration: baby_tracker
+
+sync:
+  fields:
+    config_entry_id:
+      required: true
+      selector:
+        config_entry:
+          integration: baby_tracker
+
+force_resync:
+  fields:
+    config_entry_id:
+      required: true
+      selector:
+        config_entry:
+          integration: baby_tracker
+
+dismiss_alert:
+  fields:
+    entity_id:
+      required: true
+      selector:
+        entity:
+          multiple: true
+          filter:
+            - integration: baby_tracker
+              domain: binary_sensor
+              device_class: problem
+
+dismiss_all_alerts:
+  fields:
+    device_id:
+      required: false
+      selector:
+        device:
+          filter:
+            - integration: baby_tracker

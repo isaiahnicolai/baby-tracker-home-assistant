@@ -349,6 +349,24 @@ ALL_ACTIONS.append("log_temperature")
 # Fork
 # A solid food has its own tests.
 ALL_ACTIONS.append("log_solids")
+# The actions 1.x had that Will's integration doesn't (fork_services.py), tested in
+# test_fork_services.py.
+FORK_ACTIONS = [
+    "log_bath",
+    "log_growth",
+    "log_milestone",
+    "log_vaccine",
+    "log_joy",
+    "add_medicine",
+    "add_food",
+    "delete_record",
+    "list_babies",
+    "sync",
+    "force_resync",
+    "dismiss_alert",
+    "dismiss_all_alerts",
+]
+ALL_ACTIONS.extend(FORK_ACTIONS)
 
 
 # A ``scan_interval`` option in a saved entry is not a setting, so these tests spell it out.

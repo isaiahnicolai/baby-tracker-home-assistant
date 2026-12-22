@@ -22,6 +22,7 @@ from custom_components.baby_tracker.const import (
 from .helpers import (
     ACTION_IDS,
     ALL_ACTIONS,
+    FORK_ACTIONS,
     INTEGRATION,
     ROOT,
     load_integration_json,
@@ -116,6 +117,7 @@ def test_services_yaml_describes_the_diaper_and_undo_actions_and_their_fields() 
         "log_activity",  # Core PR 28
         "log_temperature",  # Core PR 29
         "log_solids",  # Fork
+        *FORK_ACTIONS,  # Fork
     }
     assert set(services["log_diaper"]["fields"]) == {
         "device_id",
@@ -207,6 +209,7 @@ def test_services_yaml_describes_the_new_actions_and_their_fields() -> None:
         "log_activity",  # Core PR 28
         "log_temperature",  # Core PR 29
         "log_solids",  # Fork
+        *FORK_ACTIONS,  # Fork
     }
     fields = {name: set(spec["fields"]) for name, spec in services.items()}
     # Core PR 29

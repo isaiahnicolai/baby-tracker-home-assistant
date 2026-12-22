@@ -332,6 +332,11 @@ class BabyTrackerAlert(_Ticking):
         super().__init__(coordinator, description, baby_id)
         self._dismissed = False
 
+    @property
+    def baby_id(self) -> str:
+        """The baby the alert is about."""
+        return self._baby_id
+
     @override
     async def async_added_to_hass(self) -> None:
         """Make the alert reachable by the dismiss actions."""

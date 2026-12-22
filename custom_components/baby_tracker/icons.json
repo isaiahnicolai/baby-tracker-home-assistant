@@ -411,6 +411,45 @@
     },
     "log_solids": {
       "service": "mdi:food-apple"
+    },
+    "log_bath": {
+      "service": "mdi:bathtub"
+    },
+    "log_growth": {
+      "service": "mdi:human-male-height"
+    },
+    "log_milestone": {
+      "service": "mdi:star-circle"
+    },
+    "log_vaccine": {
+      "service": "mdi:needle"
+    },
+    "log_joy": {
+      "service": "mdi:emoticon-happy"
+    },
+    "add_medicine": {
+      "service": "mdi:pill"
+    },
+    "add_food": {
+      "service": "mdi:food-variant"
+    },
+    "delete_record": {
+      "service": "mdi:delete"
+    },
+    "list_babies": {
+      "service": "mdi:format-list-bulleted"
+    },
+    "sync": {
+      "service": "mdi:sync"
+    },
+    "force_resync": {
+      "service": "mdi:sync-alert"
+    },
+    "dismiss_alert": {
+      "service": "mdi:bell-off"
+    },
+    "dismiss_all_alerts": {
+      "service": "mdi:bell-cancel"
     }
   }
 }

@@ -645,9 +645,11 @@ async def test_a_failed_write_raises_a_translated_error_and_changes_no_sensor(
 
 
 async def test_setting_up_the_actions_registers_every_one_of_them(hass: HomeAssistant) -> None:
+    from custom_components.baby_tracker.fork_services import async_setup_fork_services
     from custom_components.baby_tracker.services import async_setup_services
 
     async_setup_services(hass)
+    async_setup_fork_services(hass)  # Fork
 
     assert set(hass.services.async_services_for_domain(DOMAIN)) == set(ALL_ACTIONS)
 

@@ -983,6 +983,256 @@
           "description": "A UUID you choose. Reuse the same one to retry safely: if a write with this ID already landed, nothing is added again. Leave it empty for a new temperature each time."
         }
       }
+    },
+    "log_bath": {
+      "name": "Log bath",
+      "description": "Adds a bath, as an activity called Bath that the app lists with the other activities. The Bath activity is added to the account first if it isn't there.",
+      "fields": {
+        "device_id": {
+          "name": "Baby",
+          "description": "The baby's device."
+        },
+        "minutes": {
+          "name": "Minutes",
+          "description": "How long the bath lasted. Defaults to 0, untimed."
+        },
+        "time": {
+          "name": "Time",
+          "description": "When the bath was. Defaults to now. A time without an offset is read in Home Assistant's time zone."
+        },
+        "note": {
+          "name": "Note",
+          "description": "An optional note to save with it."
+        },
+        "object_id": {
+          "name": "Record ID",
+          "description": "A UUID you choose. Reuse the same one to retry safely: if a write with this ID already landed, nothing is added again. Leave it empty for a new record each time."
+        }
+      }
+    },
+    "log_growth": {
+      "name": "Log growth",
+      "description": "Adds a growth measurement: a weight, a length, a head circumference, or any of them together. Give at least one.",
+      "fields": {
+        "device_id": {
+          "name": "Baby",
+          "description": "The baby's device."
+        },
+        "weight": {
+          "name": "Weight",
+          "description": "The weight, in the weight unit. Pounds are decimal: 9 lb 4 oz is 9.25."
+        },
+        "weight_unit": {
+          "name": "Weight unit",
+          "description": "lb or kg. Defaults to lb."
+        },
+        "length": {
+          "name": "Length",
+          "description": "The length, in the length unit."
+        },
+        "head": {
+          "name": "Head circumference",
+          "description": "The head circumference, in the length unit."
+        },
+        "length_unit": {
+          "name": "Length unit",
+          "description": "in or cm, for both length and head circumference. Defaults to in."
+        },
+        "time": {
+          "name": "Time",
+          "description": "When it was measured. Defaults to now. A time without an offset is read in Home Assistant's time zone."
+        },
+        "note": {
+          "name": "Note",
+          "description": "An optional note to save with it."
+        },
+        "object_id": {
+          "name": "Record ID",
+          "description": "A UUID you choose. Reuse the same one to retry safely: if a write with this ID already landed, nothing is added again. Leave it empty for a new record each time."
+        }
+      }
+    },
+    "log_milestone": {
+      "name": "Log milestone",
+      "description": "Marks a milestone reached. A milestone the baby's list doesn't have yet is added to it first.",
+      "fields": {
+        "device_id": {
+          "name": "Baby",
+          "description": "The baby's device."
+        },
+        "milestone": {
+          "name": "Milestone",
+          "description": "The milestone's name, matched ignoring case, or its ID."
+        },
+        "time": {
+          "name": "Time",
+          "description": "When it was reached. Defaults to now. A time without an offset is read in Home Assistant's time zone."
+        },
+        "note": {
+          "name": "Note",
+          "description": "An optional note to save with it."
+        },
+        "object_id": {
+          "name": "Record ID",
+          "description": "A UUID you choose. Reuse the same one to retry safely: if a write with this ID already landed, nothing is added again. Leave it empty for a new record each time."
+        }
+      }
+    },
+    "log_vaccine": {
+      "name": "Log vaccine",
+      "description": "Logs a vaccine given. A vaccine the account's list doesn't have yet is added to it first.",
+      "fields": {
+        "device_id": {
+          "name": "Baby",
+          "description": "The baby's device."
+        },
+        "vaccine": {
+          "name": "Vaccine",
+          "description": "The vaccine's name, matched ignoring case, or its ID."
+        },
+        "time": {
+          "name": "Time",
+          "description": "When it was given. Defaults to now. A time without an offset is read in Home Assistant's time zone."
+        },
+        "note": {
+          "name": "Note",
+          "description": "An optional note to save with it."
+        },
+        "object_id": {
+          "name": "Record ID",
+          "description": "A UUID you choose. Reuse the same one to retry safely: if a write with this ID already landed, nothing is added again. Leave it empty for a new record each time."
+        }
+      }
+    },
+    "log_joy": {
+      "name": "Log joy",
+      "description": "Adds a joy: a moment worth keeping, told in its note.",
+      "fields": {
+        "device_id": {
+          "name": "Baby",
+          "description": "The baby's device."
+        },
+        "note": {
+          "name": "Note",
+          "description": "What happened."
+        },
+        "time": {
+          "name": "Time",
+          "description": "When it happened. Defaults to now. A time without an offset is read in Home Assistant's time zone."
+        },
+        "object_id": {
+          "name": "Record ID",
+          "description": "A UUID you choose. Reuse the same one to retry safely: if a write with this ID already landed, nothing is added again. Leave it empty for a new record each time."
+        }
+      }
+    },
+    "add_medicine": {
+      "name": "Add medicine",
+      "description": "Adds a medicine to the account's list, so Log medicine and the medicine select can give it.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Account",
+          "description": "The Baby Tracker account."
+        },
+        "name": {
+          "name": "Name",
+          "description": "The medicine's name. One already on the list, ignoring case, is refused."
+        },
+        "unit": {
+          "name": "Unit",
+          "description": "What a dose is measured in, as free text such as ml or Drops."
+        },
+        "dose": {
+          "name": "Usual dose",
+          "description": "How much one dose is, in the unit."
+        },
+        "interval_hours": {
+          "name": "Hours between doses",
+          "description": "How long to wait between doses, in whole hours."
+        },
+        "prescription": {
+          "name": "Prescription",
+          "description": "Whether it's a prescription medicine."
+        }
+      }
+    },
+    "add_food": {
+      "name": "Add food",
+      "description": "Adds a food to the account's list. Log solid food adds a new food by itself, so this is only needed to list one ahead of time.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Account",
+          "description": "The Baby Tracker account."
+        },
+        "name": {
+          "name": "Name",
+          "description": "The food's name. One already on the list, ignoring case, is refused."
+        }
+      }
+    },
+    "delete_record": {
+      "name": "Delete record",
+      "description": "Deletes any record by its ID, whichever device made it, as the apps can. Undo only deletes Home Assistant's own records.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Account",
+          "description": "The Baby Tracker account."
+        },
+        "object_id": {
+          "name": "Record ID",
+          "description": "The ID of the record to delete, as a sensor's record_id attribute shows it."
+        }
+      }
+    },
+    "list_babies": {
+      "name": "List babies",
+      "description": "Returns each baby's name, ID and device ID, for scripts and templates.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Account",
+          "description": "Only this account's babies. Defaults to every account."
+        }
+      }
+    },
+    "sync": {
+      "name": "Sync now",
+      "description": "Syncs the account now instead of waiting for the next poll.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Account",
+          "description": "The Baby Tracker account."
+        }
+      }
+    },
+    "force_resync": {
+      "name": "Force resync",
+      "description": "Throws away Home Assistant's saved copy of the account and loads it again from the service. Home Assistant keeps its own device, so its records stay its own.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Account",
+          "description": "The Baby Tracker account."
+        }
+      }
+    },
+    "dismiss_alert": {
+      "name": "Dismiss alert",
+      "description": "Turns alerts off until their condition clears. The next time it happens, the alert turns on again.",
+      "fields": {
+        "entity_id": {
+          "name": "Alerts",
+          "description": "The alert binary sensors to dismiss."
+        }
+      }
+    },
+    "dismiss_all_alerts": {
+      "name": "Dismiss all alerts",
+      "description": "Turns every alert that's on off until its condition clears.",
+      "fields": {
+        "device_id": {
+          "name": "Baby",
+          "description": "Only this baby's alerts. Defaults to every baby."
+        }
+      }
     }
   },
   "selector": {
@@ -1159,6 +1409,24 @@
     },
     "no_medicine": {
       "message": "This account has no medicines to choose from. Add one in the Baby Tracker app."
+    },
+    "no_growth": {
+      "message": "Give a weight, a length or a head circumference."
+    },
+    "invalid_growth": {
+      "message": "That growth measurement can't be logged: {error}."
+    },
+    "invalid_entry": {
+      "message": "That can't be logged: {error}."
+    },
+    "empty_joy": {
+      "message": "A joy needs a note that says what happened."
+    },
+    "already_listed": {
+      "message": "{name} is already on the account's list."
+    },
+    "not_an_alert": {
+      "message": "That entity isn't a Baby Tracker alert."
     }
   },
   "issues": {
