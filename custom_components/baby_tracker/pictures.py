@@ -1,4 +1,4 @@
-"""Picture files the image entities show: each baby's photo."""
+"""Picture files the image entities show: each baby's photo, its landscape crop and newest photo."""
 
 from __future__ import annotations
 
@@ -20,9 +20,10 @@ _LOGGER = logging.getLogger(__name__)
 # upload it later. A failed download waits less, as the cause is likelier to pass.
 MISSING_RETRY = timedelta(hours=6)
 FAILED_RETRY = timedelta(minutes=30)
-# How many downloaded files are held at once: one for each baby (the photo), and at least this many.
+# How many downloaded files are held at once: three for each baby (the photo, its landscape crop
+# and the newest photo on a record, as the fork's images show), and at least this many.
 MIN_FILES = 8
-FILES_PER_BABY = 1
+FILES_PER_BABY = 3
 
 
 class PictureCache:

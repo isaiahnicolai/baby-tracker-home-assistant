@@ -106,8 +106,18 @@ async def test_every_platform_has_its_states_after_the_refactor(
             er.async_get(hass), init_integration.entry_id
         )
     }
-    # Fork: and number and select (controls.py).
-    assert domains == {"button", "sensor", "binary_sensor", "switch", "image", "number", "select"}
+    # Fork: and number and select (controls.py), calendar and event (activity_log.py).
+    assert domains == {
+        "button",
+        "sensor",
+        "binary_sensor",
+        "switch",
+        "image",
+        "number",
+        "select",
+        "calendar",
+        "event",
+    }
     assert hass.states.get(DIAPER).state == at(0).isoformat()
     assert hass.states.get("binary_sensor.baby_one_asleep").state == "off"
     assert hass.states.get(LAST_PUMP).state == "unknown"

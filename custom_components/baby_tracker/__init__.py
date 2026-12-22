@@ -40,6 +40,8 @@ from .writes import forget_gap  # Core PR 11
 PLATFORMS: list[Platform] = [
     Platform.BINARY_SENSOR,  # Core PR 8
     Platform.BUTTON,  # Core PR 14
+    Platform.CALENDAR,  # Fork
+    Platform.EVENT,  # Fork
     Platform.IMAGE,  # Core PR 23
     Platform.NUMBER,  # Fork
     Platform.SELECT,  # Fork

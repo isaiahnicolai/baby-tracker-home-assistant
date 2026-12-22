@@ -12,6 +12,7 @@ from collections import Counter
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
+from typing import TYPE_CHECKING
 
 from pybabytracker import (
     DIAPER_DIRTY,
@@ -38,6 +39,9 @@ from pybabytracker import (
 )
 
 from .predictions import BabyInsights
+
+if TYPE_CHECKING:
+    from .activity_log import AttachedPicture
 
 ML_PER_OZ = 29.5735295625
 
@@ -182,6 +186,9 @@ class BabyExtras:
     pump: PumpSummary = field(default_factory=PumpSummary)
     recent: tuple[Record, ...] = ()
     insights: BabyInsights | None = None
+    # The newest record the calendar shows, and the newest photos on the baby's records.
+    last_event: Record | None = None
+    pictures: tuple[AttachedPicture, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -301,6 +308,8 @@ def baby_extras(
     now: datetime,
     today: date,
     insights: BabyInsights | None = None,
+    last_event: Record | None = None,
+    pictures: tuple[AttachedPicture, ...] = (),
 ) -> BabyExtras:
     """Work out one baby's figures. ``today_start`` is local midnight."""
     mine = [r for r in records if r.baby_id == baby_id and r.time is not None]
@@ -326,6 +335,8 @@ def baby_extras(
             )[:RECENT_COUNT]
         ),
         insights=insights,
+        last_event=last_event,
+        pictures=pictures,
     )
 
 

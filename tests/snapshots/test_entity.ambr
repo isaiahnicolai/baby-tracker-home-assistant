@@ -617,6 +617,61 @@
       'translation_key': 'wet_diaper',
       'unique_id': '22222222-BBBB-4BBB-8BBB-000000000002_wet_diaper',
     }),
+    'calendar.baby_one_calendar': dict({
+      'device_identifiers': list([
+        tuple(
+          'baby_tracker',
+          '11111111-AAAA-4AAA-8AAA-000000000001',
+        ),
+      ]),
+      'device_name': 'Baby One',
+      'translation_key': 'activity_calendar',
+      'unique_id': '11111111-AAAA-4AAA-8AAA-000000000001_activity_calendar',
+    }),
+    'calendar.baby_two_calendar': dict({
+      'device_identifiers': list([
+        tuple(
+          'baby_tracker',
+          '22222222-BBBB-4BBB-8BBB-000000000002',
+        ),
+      ]),
+      'device_name': 'Baby Two',
+      'translation_key': 'activity_calendar',
+      'unique_id': '22222222-BBBB-4BBB-8BBB-000000000002_activity_calendar',
+    }),
+    'event.baby_one_activity': dict({
+      'device_identifiers': list([
+        tuple(
+          'baby_tracker',
+          '11111111-AAAA-4AAA-8AAA-000000000001',
+        ),
+      ]),
+      'device_name': 'Baby One',
+      'translation_key': 'activity',
+      'unique_id': '11111111-AAAA-4AAA-8AAA-000000000001_activity',
+    }),
+    'event.baby_two_activity': dict({
+      'device_identifiers': list([
+        tuple(
+          'baby_tracker',
+          '22222222-BBBB-4BBB-8BBB-000000000002',
+        ),
+      ]),
+      'device_name': 'Baby Two',
+      'translation_key': 'activity',
+      'unique_id': '22222222-BBBB-4BBB-8BBB-000000000002_activity',
+    }),
+    'image.baby_one_latest_photo': dict({
+      'device_identifiers': list([
+        tuple(
+          'baby_tracker',
+          '11111111-AAAA-4AAA-8AAA-000000000001',
+        ),
+      ]),
+      'device_name': 'Baby One',
+      'translation_key': 'latest_photo',
+      'unique_id': '11111111-AAAA-4AAA-8AAA-000000000001_latest_photo',
+    }),
     'image.baby_one_photo': dict({
       'device_identifiers': list([
         tuple(
@@ -628,6 +683,28 @@
       'translation_key': 'photo',
       'unique_id': '11111111-AAAA-4AAA-8AAA-000000000001_photo',
     }),
+    'image.baby_one_photo_landscape': dict({
+      'device_identifiers': list([
+        tuple(
+          'baby_tracker',
+          '11111111-AAAA-4AAA-8AAA-000000000001',
+        ),
+      ]),
+      'device_name': 'Baby One',
+      'translation_key': 'photo_landscape',
+      'unique_id': '11111111-AAAA-4AAA-8AAA-000000000001_photo_landscape',
+    }),
+    'image.baby_two_latest_photo': dict({
+      'device_identifiers': list([
+        tuple(
+          'baby_tracker',
+          '22222222-BBBB-4BBB-8BBB-000000000002',
+        ),
+      ]),
+      'device_name': 'Baby Two',
+      'translation_key': 'latest_photo',
+      'unique_id': '22222222-BBBB-4BBB-8BBB-000000000002_latest_photo',
+    }),
     'image.baby_two_photo': dict({
       'device_identifiers': list([
         tuple(
@@ -638,6 +715,17 @@
       'device_name': 'Baby Two',
       'translation_key': 'photo',
       'unique_id': '22222222-BBBB-4BBB-8BBB-000000000002_photo',
+    }),
+    'image.baby_two_photo_landscape': dict({
+      'device_identifiers': list([
+        tuple(
+          'baby_tracker',
+          '22222222-BBBB-4BBB-8BBB-000000000002',
+        ),
+      ]),
+      'device_name': 'Baby Two',
+      'translation_key': 'photo_landscape',
+      'unique_id': '22222222-BBBB-4BBB-8BBB-000000000002_photo_landscape',
     }),
     'number.baby_one_bottle_size': dict({
       'device_identifiers': list([

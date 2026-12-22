@@ -48,6 +48,7 @@ from pybabytracker import (
     last_breast,  # Core PR 7
 )
 
+from .activity_log import latest_event_record, recent_pictures  # Fork
 from .const import (
     CONF_DEVICE_UUID,
     DOMAIN,
@@ -421,6 +422,8 @@ class BabyTrackerCoordinator(DataUpdateCoordinator[BabyTrackerData]):
                         milestones=self.engine.milestone_choices(baby_id),
                         vaccines=vaccines,
                     ),
+                    last_event=latest_event_record(records, baby_id, now),
+                    pictures=recent_pictures(records, baby_id, now),
                 )
                 for baby_id in babies
             },

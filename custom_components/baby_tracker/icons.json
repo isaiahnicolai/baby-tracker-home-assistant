@@ -335,6 +335,12 @@
     "image": {
       "photo": {
         "default": "mdi:account-box"
+      },
+      "photo_landscape": {
+        "default": "mdi:image-area"
+      },
+      "latest_photo": {
+        "default": "mdi:image"
       }
     },
     "number": {
@@ -354,6 +360,16 @@
       },
       "medicine": {
         "default": "mdi:pill"
+      }
+    },
+    "calendar": {
+      "activity_calendar": {
+        "default": "mdi:calendar-heart"
+      }
+    },
+    "event": {
+      "activity": {
+        "default": "mdi:baby-face-outline"
       }
     }
   },

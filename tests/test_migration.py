@@ -126,6 +126,12 @@ def old_entity(
         (f"{BABY_ONE_ID}_add_3oz_bottle", "", False),
         (f"{BABY_ONE_ID}_add_8oz_bottle", "", False),
         (f"{BABY_ONE_ID}_give_tylenol", "", False),
+        # Fork: the calendar, the Activity event and the images keep their keys (step 5).
+        (f"{BABY_ONE_ID}_activity_calendar", f"{BABY_ONE_ID}_activity_calendar", False),
+        (f"{BABY_ONE_ID}_activity", f"{BABY_ONE_ID}_activity", False),
+        (f"{BABY_ONE_ID}_photo", f"{BABY_ONE_ID}_photo", False),
+        (f"{BABY_ONE_ID}_photo_landscape", f"{BABY_ONE_ID}_photo_landscape", False),
+        (f"{BABY_ONE_ID}_latest_photo", f"{BABY_ONE_ID}_latest_photo", False),
     ],
 )
 def test_a_1x_unique_id_maps_to_its_new_form(old: str, new: str, shared: bool) -> None:

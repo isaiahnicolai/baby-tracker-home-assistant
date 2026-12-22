@@ -521,6 +521,12 @@
     "image": {
       "photo": {
         "name": "Photo"
+      },
+      "photo_landscape": {
+        "name": "Photo landscape"
+      },
+      "latest_photo": {
+        "name": "Latest photo"
       }
     },
     "number": {
@@ -544,6 +550,30 @@
       },
       "medicine": {
         "name": "Medicine"
+      }
+    },
+    "calendar": {
+      "activity_calendar": {
+        "name": "Calendar"
+      }
+    },
+    "event": {
+      "activity": {
+        "name": "Activity",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "feeding": "Feeding",
+              "diaper": "Diaper",
+              "sleep_start": "Sleep started",
+              "sleep_end": "Sleep ended",
+              "bath": "Bath",
+              "medicine": "Medicine",
+              "photo": "Photo added",
+              "undo": "Entry deleted"
+            }
+          }
+        }
       }
     }
   },

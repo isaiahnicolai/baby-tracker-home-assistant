@@ -62,7 +62,7 @@ def test_a_removed_entity_has_no_description(domain: str, key: str) -> None:
 async def test_the_babys_photo_is_kept(
     hass: HomeAssistant, init_integration: MockConfigEntry
 ) -> None:
-    """Test the per-baby Photo image, the only image, is still there and enabled."""
+    """Test the per-baby Photo image is still there and enabled."""
     registry = er.async_get(hass)
     for baby_id in (BABY_ONE_ID, BABY_TWO_ID):
         entity_id = registry.async_get_entity_id("image", DOMAIN, f"{baby_id}_photo")
@@ -70,7 +70,8 @@ async def test_the_babys_photo_is_kept(
         entry = registry.async_get(entity_id)
         assert entry is not None
         assert entry.disabled_by is None
-    assert [entity.key for entity in image.IMAGES] == ["photo"]
+    # Fork: with the landscape crop and the newest photo on a record, as 1.x had.
+    assert [entity.key for entity in image.IMAGES] == ["photo", "photo_landscape", "latest_photo"]
 
 
 @pytest.mark.parametrize("baby_id", [BABY_ONE_ID, BABY_TWO_ID])

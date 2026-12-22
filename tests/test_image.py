@@ -429,12 +429,13 @@ async def test_the_cache_holds_a_file_for_each_baby(
         )
     await _setup(hass, mock_config_entry)
     cache = mock_config_entry.runtime_data.pictures
-    for number in range(30):
+    for number in range(50):
         server.pictures[f"P-{number}.jpg"] = JPEG
         await cache.async_get(f"P-{number}.jpg")
 
-    # Two babies from the fixtures and ten more: twelve babies, twelve files.
-    assert len(cache.files) == 12
+    # Two babies from the fixtures and ten more: twelve babies. Fork: three files each (the photo,
+    # its landscape crop and the newest photo on a record).
+    assert len(cache.files) == 36
 
 
 async def test_a_finished_download_does_not_forget_a_newer_one_for_the_same_file() -> None:
