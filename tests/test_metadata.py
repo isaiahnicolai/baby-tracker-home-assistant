@@ -455,7 +455,8 @@ def test_the_manifest_names_the_integration() -> None:
 # Until pybabytracker publishes a release with the edit, delete and pick-list work merged on
 # 2026-12-01, the manifest pins an upstream commit instead of a PyPI version.
 LIBRARY_COMMIT_PIN = re.compile(
-    r"pybabytracker @ git\+https://github\.com/wtadler/pybabytracker@[0-9a-f]{7,40}"
+    # No spaces around the "@": hassfest refuses a requirement with a space in it.
+    r"pybabytracker@git\+https://github\.com/wtadler/pybabytracker@[0-9a-f]{7,40}"
 )
 
 

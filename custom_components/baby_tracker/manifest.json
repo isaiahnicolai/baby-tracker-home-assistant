@@ -1,6 +1,9 @@
 {
   "domain": "baby_tracker",
   "name": "Baby Tracker",
+  "categories": [
+    "health_wellbeing"
+  ],
   "codeowners": [
     "@isaiahnicolai"
   ],
@@ -13,10 +16,7 @@
     "pybabytracker"
   ],
   "requirements": [
-    "pybabytracker @ git+https://github.com/wtadler/pybabytracker@6687c52"
+    "pybabytracker@git+https://github.com/wtadler/pybabytracker@6687c52"
   ],
-  "version": "2.0.0",
-  "categories": [
-    "health_wellbeing"
-  ]
+  "version": "2.0.0"
 }

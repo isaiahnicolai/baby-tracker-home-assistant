@@ -194,7 +194,7 @@ def test_dependency_transparency_is_done_because_the_manifest_pins_the_library_o
     # A commit pin stands in until the library's next release (see test_metadata).
     requirement = _manifest()["requirements"][0]
     assert requirement == f"pybabytracker=={pybabytracker.__version__}" or (
-        requirement.startswith("pybabytracker @ git+https://github.com/wtadler/pybabytracker@")
+        requirement.startswith("pybabytracker@git+https://github.com/wtadler/pybabytracker@")
     )
     assert _status(_rules()["dependency-transparency"]) == "done"
 
