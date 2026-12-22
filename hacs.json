@@ -1,7 +1,6 @@
 {
   "name": "Baby Tracker",
-  "homeassistant": "2024.12.0",
-  "render_readme": true,
+  "homeassistant": "2026.10.0",
   "zip_release": true,
   "filename": "baby_tracker.zip"
 }

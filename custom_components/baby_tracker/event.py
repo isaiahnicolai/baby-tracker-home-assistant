@@ -1,53 +1,67 @@
-"""Event platform for Baby Tracker: one Activity event entity per baby."""
-from homeassistant.components.event import EventEntity
-from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers.dispatcher import async_dispatcher_connect
-from homeassistant.helpers.entity_platform import AddEntitiesCallback
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
+"""Fork: one Activity event entity per baby, as Baby Tracker 1.x had."""
 
-from .const import ACTIVITY_EVENT_TYPES, DOMAIN, activity_signal
-from .entity import baby_device_info, baby_unique_id
+from __future__ import annotations
+
+from typing import override
+
+from homeassistant.components.event import EventEntity, EventEntityDescription
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.util import dt as dt_util
+
+from .activity_log import ACTIVITY_EVENT_TYPES, Seen, activity_changes, snapshot
+from .coordinator import BabyTrackerConfigEntry, BabyTrackerCoordinator
+from .entity import BabyTrackerBabyEntity
+from .fork_platform import add_per_baby
 
 PARALLEL_UPDATES = 0
+
+ACTIVITY = EventEntityDescription(
+    key="activity", translation_key="activity", event_types=ACTIVITY_EVENT_TYPES
+)
 
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    entry: ConfigEntry,
-    async_add_entities: AddEntitiesCallback,
+    entry: BabyTrackerConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Set up an Activity event entity for each baby."""
-    coordinator = hass.data[DOMAIN][entry.entry_id]
-    async_add_entities(BabyTrackerActivityEvent(coordinator, baby.name) for baby in coordinator.data.get("babies") or [])
+    """Add an Activity event entity for every baby, and for babies that appear in later syncs."""
+    coordinator = entry.runtime_data
+    add_per_baby(
+        entry,
+        async_add_entities,
+        lambda baby_id: [BabyTrackerActivityEvent(coordinator, baby_id)],
+    )
 
 
-class BabyTrackerActivityEvent(CoordinatorEntity, EventEntity):
+class BabyTrackerActivityEvent(BabyTrackerBabyEntity, EventEntity):
+    """Fires when a refresh brings something new for the baby.
+
+    A feed, a diaper, the start or end of a sleep, a bath, a medicine, a photo, or a record that
+    was deleted (``undo``). Its attributes carry the record's details, so automations can trigger
+    on the event type without polling. What was there when Home Assistant started fires nothing.
     """
-    Fires when a refresh finds something new for the baby: a feeding, diaper,
-    the start or end of a sleep, a bath or a medicine. Its attributes carry
-    the details (type, time, ...), so automations can trigger on the event
-    type without polling.
-    """
 
-    _attr_has_entity_name = True
-    _attr_translation_key = "activity"
-    _attr_event_types = ACTIVITY_EVENT_TYPES
-
-    def __init__(self, coordinator, baby_name):
-        super().__init__(coordinator)
-        self._baby_name = baby_name
-        self._attr_unique_id = baby_unique_id(coordinator, baby_name, "activity")
-        self._attr_device_info = baby_device_info(coordinator, baby_name)
-
-    async def async_added_to_hass(self) -> None:
-        await super().async_added_to_hass()
-        self.async_on_remove(async_dispatcher_connect(
-            self.hass, activity_signal(self.coordinator.config_entry.entry_id), self._handle_activity))
+    def __init__(self, coordinator: BabyTrackerCoordinator, baby_id: str) -> None:
+        """Set up the Activity event entity for one baby, remembering the records there now."""
+        super().__init__(coordinator, ACTIVITY, baby_id)
+        self._seen: dict[str, Seen] = snapshot(coordinator.engine.records.values(), baby_id)
 
     @callback
-    def _handle_activity(self, baby_name, activity, details) -> None:
-        if baby_name != self._baby_name:
-            return
-        self._trigger_event(activity, details)
-        self.async_write_ha_state()
+    @override
+    def _handle_coordinator_update(self) -> None:
+        self._seen, fired = activity_changes(
+            self._seen,
+            self.coordinator.engine.records.values(),
+            self._baby_id,
+            dt_util.utcnow(),
+        )
+        name = self._baby.name if self._baby is not None else None
+        for event_type, details in fired:
+            self._trigger_event(
+                event_type, {"baby_id": self._baby_id, "baby_name": name, **details}
+            )
+            self.async_write_ha_state()
+        if not fired:
+            super()._handle_coordinator_update()

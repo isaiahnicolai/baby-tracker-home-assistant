@@ -1,22 +1,22 @@
 {
   "domain": "baby_tracker",
   "name": "Baby Tracker",
-  "after_dependencies": [
-    "intent",
-    "repairs"
+  "categories": [
+    "health_wellbeing"
   ],
   "codeowners": [
     "@isaiahnicolai"
   ],
   "config_flow": true,
-  "dependencies": [],
   "documentation": "https://github.com/isaiahnicolai/baby-tracker-home-assistant",
   "integration_type": "hub",
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/isaiahnicolai/baby-tracker-home-assistant/issues",
-  "requirements": [
-    "python-dateutil>=2.8.0"
+  "loggers": [
+    "pybabytracker"
   ],
-  "single_config_entry": true,
-  "version": "1.0.3"
+  "requirements": [
+    "pybabytracker@git+https://github.com/wtadler/pybabytracker@6687c52"
+  ],
+  "version": "2.0.0"
 }

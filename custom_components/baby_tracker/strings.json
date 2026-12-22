@@ -2,203 +2,454 @@
   "config": {
     "step": {
       "user": {
-        "title": "Connect to Baby Tracker",
-        "description": "Enter your Baby Tracker sync account. Home Assistant joins it as its own device.",
+        "title": "Connect your Baby Tracker account",
+        "description": "Sign in with the email and password you use in the Baby Tracker app. Home Assistant joins your account's sync group as its own device.",
         "data": {
           "email": "Email",
-          "password": "Password",
-          "scan_interval": "Update interval (minutes)",
-          "unit_system": "Units"
+          "password": "Password"
+        },
+        "data_description": {
+          "email": "The email address of your Baby Tracker account.",
+          "password": "The password of your Baby Tracker account."
         }
       },
       "reauth_confirm": {
-        "title": "Log in to Baby Tracker again",
-        "description": "Baby Tracker rejected the saved password for {email}. It may have been changed in the app.",
+        "title": "Sign in to Baby Tracker again",
+        "description": "Home Assistant can no longer sign in to {email}. Enter that account's current password.",
         "data": {
           "password": "Password"
+        },
+        "data_description": {
+          "password": "The current password of your Baby Tracker account."
         }
       }
     },
     "error": {
-      "cannot_connect": "Failed to connect",
-      "invalid_auth": "Invalid email or password",
-      "unknown": "Unexpected error"
+      "invalid_auth": "The email or password is wrong.",
+      "cannot_connect": "Couldn't reach the Baby Tracker service. Check your connection and try again.",
+      "unknown": "Something unexpected went wrong. Check the logs for details."
     },
     "abort": {
-      "already_configured": "This Baby Tracker account is already configured",
-      "reauth_successful": "Logged in again"
+      "already_configured": "This Baby Tracker account is already set up.",
+      "reauth_successful": "Signed in again. Syncing resumes.",
+      "reauth_sync_reset": "Saved. Sync was reset in the Baby Tracker app: fix the repair in Settings > Repairs to join the new sync group.",
+      "unique_id_mismatch": "That is a different account than the one this entry was set up with. Add it as a new entry instead."
     }
   },
   "options": {
+    "error": {
+      "bottle_too_large": "That's more than any bottle: use at most 32 fl. oz. or 1000 mL.",
+      "invalid_fever_threshold": "That fever temperature isn't sensible for Home Assistant's unit (95-108 °F or 35-42 °C).",
+      "no_asleep_states": "Choose at least one state that means asleep."
+    },
     "step": {
       "init": {
         "title": "Baby Tracker options",
         "data": {
-          "scan_interval": "Update interval (minutes)",
-          "unit_system": "Units",
+          "bottle_size": "Bottle size",
+          "bottle_unit": "Bottle unit",
+          "bottle_type": "Bottle type",
           "feeding_overdue_hours": "Feeding overdue after (hours)",
           "low_wet_minimum": "Wet diapers expected per day",
           "night_start_hour": "Night starts at (hour, 0-23)",
           "night_end_hour": "Night ends at (hour, 0-23)",
-          "fever_threshold": "Fever temperature"
+          "fever_threshold": "Fever temperature",
+          "configure_babies": "Set each baby's sleep source and tracked activities next"
         },
         "data_description": {
+          "bottle_size": "How much the Bottle button logs for each press. New installs start at 120 mL of formula in a metric unit system and 4 fl. oz. otherwise.",
+          "bottle_unit": "The unit of the bottle size: fl. oz. or mL.",
+          "bottle_type": "Whether the Bottle button logs formula or pumped milk.",
           "feeding_overdue_hours": "0 uses the baby's age: 3.5 hours for a newborn, up to 6 hours for older babies.",
-          "low_wet_minimum": "Low Wet Diapers turns on after 8 pm when the baby has fewer than this many.",
-          "fever_threshold": "In the unit chosen above. Leave blank for 100.4 F (38.0 C)."
+          "low_wet_minimum": "Low wet diapers turns on after 8 PM when the baby has fewer than this many.",
+          "fever_threshold": "In Home Assistant's temperature unit. Leave it empty for 100.4 °F (38.0 °C).",
+          "configure_babies": "Goes on to one step per baby.",
+          "night_start_hour": "From this hour, a sleep counts as night sleep for Night mode.",
+          "night_end_hour": "Night mode ends at this hour."
         }
       },
-      "sleep_source": {
+      "baby": {
         "title": "Sleep source and tracking for {baby}",
-        "description": "Record {baby}'s sleep from another entity, such as a Snoo, an Owlet or a bed sensor. Leave the entity empty to log sleep by hand only. Below, choose which activities are still logged for {baby}: alerts and predictions for the others go quiet.",
+        "description": "Record {baby}'s sleep from another entity, such as a Snoo, an Owlet or a bed sensor. Leave the entity empty to log sleep by hand only. Below, choose which activities are still logged for {baby}: alerts for the others stay off.",
         "data": {
           "sleep_source_entity": "Entity",
           "sleep_source_asleep_states": "States that mean asleep",
-          "sleep_gap_minutes": "A wake shorter than this does not end the sleep (minutes)",
+          "sleep_gap_minutes": "A wake shorter than this doesn't end the sleep (minutes)",
           "sleep_min_minutes": "Never log a sleep shorter than this (minutes)",
           "tracked_activities": "Tracked activities"
         },
         "data_description": {
-          "sleep_source_asleep_states": "Check the entity's states in Developer Tools rather than guessing. Type a value and press Enter to add it.",
-          "tracked_activities": "Auto counts an activity as tracked when it was logged in the last 14 days (every activity for a baby under 14 days old). Pick activities to set them by hand instead."
+          "sleep_source_asleep_states": "Check the entity's states in Developer tools rather than guessing. Type a value and press Enter to add it.",
+          "tracked_activities": "Auto counts an activity as tracked when it was logged in the last 14 days (every activity for a baby under 14 days old). Pick activities to set them by hand instead.",
+          "sleep_source_entity": "An entity that shows when the baby sleeps, such as an Owlet's sleep state. Leave it empty for none.",
+          "sleep_gap_minutes": "A wake shorter than this is treated as the same sleep.",
+          "sleep_min_minutes": "A sleep shorter than this isn't logged at all."
         }
       }
+    }
+  },
+  "device": {
+    "account": {
+      "name": "Baby Tracker account"
     },
-    "error": {
-      "invalid_fever_threshold": "That fever temperature isn't sensible for the chosen units (95-110 F or 35-43 C)",
-      "no_asleep_states": "Choose at least one state that means asleep"
+    "baby": {
+      "name": "Baby"
     }
   },
   "entity": {
+    "binary_sensor": {
+      "asleep": {
+        "name": "Asleep"
+      },
+      "feeding_overdue": {
+        "name": "Feeding overdue"
+      },
+      "no_poop": {
+        "name": "No poop"
+      },
+      "low_wet_diapers": {
+        "name": "Low wet diapers"
+      },
+      "fever": {
+        "name": "Fever"
+      },
+      "long_sleep": {
+        "name": "Long sleep"
+      },
+      "intake_low": {
+        "name": "Intake low"
+      },
+      "feed_due": {
+        "name": "Feed due"
+      },
+      "wake_to_feed": {
+        "name": "Wake to feed"
+      },
+      "sleep_due": {
+        "name": "Sleep due"
+      },
+      "wake_overdue": {
+        "name": "Nap running long"
+      },
+      "night_mode": {
+        "name": "Night mode"
+      },
+      "nursing": {
+        "name": "Nursing"
+      },
+      "sleep_source_active": {
+        "name": "Sleep source"
+      }
+    },
+    "button": {
+      "wet_diaper": {
+        "name": "Wet diaper"
+      },
+      "dirty_diaper": {
+        "name": "Dirty diaper"
+      },
+      "mixed_diaper": {
+        "name": "Mixed diaper"
+      },
+      "bottle": {
+        "name": "Bottle"
+      },
+      "discard_nursing": {
+        "name": "Discard nursing"
+      },
+      "start_sleep": {
+        "name": "Start sleep"
+      },
+      "end_sleep": {
+        "name": "End sleep"
+      },
+      "give_medicine": {
+        "name": "Give medicine"
+      },
+      "start_nursing_left": {
+        "name": "Start nursing left"
+      },
+      "start_nursing_right": {
+        "name": "Start nursing right"
+      },
+      "end_nursing": {
+        "name": "End nursing"
+      },
+      "log_tummy_time": {
+        "name": "Log tummy time"
+      },
+      "undo_last": {
+        "name": "Undo last entry"
+      },
+      "log_bath": {
+        "name": "Log bath"
+      },
+      "sync_now": {
+        "name": "Sync now"
+      },
+      "force_resync": {
+        "name": "Force resync"
+      }
+    },
     "sensor": {
+      "diapers_today": {
+        "name": "Diapers today",
+        "unit_of_measurement": "diapers"
+      },
+      "feeds_today": {
+        "name": "Feeds today",
+        "unit_of_measurement": "feeds"
+      },
+      "bottle_volume_today": {
+        "name": "Bottle volume today"
+      },
+      "last_diaper": {
+        "name": "Last diaper"
+      },
+      "last_feed": {
+        "name": "Last feed"
+      },
+      "last_pump": {
+        "name": "Last pump"
+      },
+      "last_sleep": {
+        "name": "Last sleep"
+      },
+      "sleep_timer": {
+        "name": "Sleep timer",
+        "state_attributes": {
+          "object_id": {
+            "name": "Record ID"
+          }
+        }
+      },
+      "nursing_timer": {
+        "name": "Nursing timer",
+        "state_attributes": {
+          "side": {
+            "name": "Side",
+            "state": {
+              "left": "Left",
+              "right": "Right"
+            }
+          },
+          "side_started": {
+            "name": "Side started"
+          },
+          "left_seconds": {
+            "name": "Left seconds"
+          },
+          "right_seconds": {
+            "name": "Right seconds"
+          }
+        }
+      },
+      "nursing_left_time": {
+        "name": "Nursing left time"
+      },
+      "nursing_right_time": {
+        "name": "Nursing right time"
+      },
+      "last_nursing": {
+        "name": "Last nursing"
+      },
+      "last_sleep_duration": {
+        "name": "Last sleep duration"
+      },
+      "pump_timer": {
+        "name": "Pump timer"
+      },
+      "nursing_minutes_today": {
+        "name": "Nursing minutes today",
+        "state_attributes": {
+          "nursings": {
+            "name": "Nursings"
+          }
+        }
+      },
+      "last_breast": {
+        "name": "Last breast",
+        "state": {
+          "left": "Started left",
+          "right": "Started right",
+          "none": "No side"
+        },
+        "state_attributes": {
+          "kind": {
+            "name": "Kind",
+            "state": {
+              "nursing": "Nursing",
+              "pump": "Pump"
+            }
+          },
+          "time": {
+            "name": "Time"
+          }
+        }
+      },
+      "last_medicine": {
+        "name": "Last medicine",
+        "state_attributes": {
+          "time": {
+            "name": "Time"
+          },
+          "amount": {
+            "name": "Amount"
+          },
+          "unit": {
+            "name": "Unit"
+          },
+          "medicine_id": {
+            "name": "Medicine ID"
+          },
+          "note": {
+            "name": "Note"
+          }
+        }
+      },
+      "next_medicine_dose": {
+        "name": "Next medicine dose",
+        "state_attributes": {
+          "medicine": {
+            "name": "Medicine"
+          },
+          "medicines": {
+            "name": "Next dose by medicine"
+          }
+        }
+      },
+      "last_activity": {
+        "name": "Last {activity}",
+        "state_attributes": {
+          "duration_minutes": {
+            "name": "Duration"
+          },
+          "note": {
+            "name": "Note"
+          }
+        }
+      },
+      "last_temperature": {
+        "name": "Last temperature",
+        "state_attributes": {
+          "time": {
+            "name": "Time"
+          }
+        }
+      },
+      "weight": {
+        "name": "Weight",
+        "state_attributes": {
+          "time": {
+            "name": "Time"
+          }
+        }
+      },
+      "length": {
+        "name": "Length",
+        "state_attributes": {
+          "time": {
+            "name": "Time"
+          }
+        }
+      },
+      "head_circumference": {
+        "name": "Head circumference",
+        "state_attributes": {
+          "time": {
+            "name": "Time"
+          }
+        }
+      },
       "baby_info": {
         "name": "Info"
       },
-      "last_feeding": {
-        "name": "Last Feeding",
-        "state": {
-          "nursing": "Nursing",
-          "formula": "Formula",
-          "pumped": "Pumped",
-          "supplement": "Supplement"
-        }
+      "time_since_last_feeding": {
+        "name": "Time since last feeding"
       },
-      "last_feeding_time": {
-        "name": "Last Feeding Time"
+      "feeding_timer": {
+        "name": "Next feeding"
       },
-      "last_diaper": {
-        "name": "Last Diaper",
-        "state": {
-          "wet": "Wet",
-          "poopy": "Poopy",
-          "mixed": "Mixed",
-          "dry": "Dry"
-        }
-      },
-      "last_diaper_time": {
-        "name": "Last Diaper Time"
-      },
-      "last_wet_diaper_time": {
-        "name": "Last Wet Diaper"
-      },
-      "last_dirty_diaper_time": {
-        "name": "Last Dirty Diaper"
-      },
-      "last_sleep": {
-        "name": "Last Sleep"
-      },
-      "last_sleep_time": {
-        "name": "Last Sleep Time"
-      },
-      "last_nursing": {
-        "name": "Last Nursing"
-      },
-      "last_bath": {
-        "name": "Last Bath"
-      },
-      "last_pump": {
-        "name": "Last Pump"
-      },
-      "pump_summary": {
-        "name": "Pump Summary"
-      },
-      "last_medicine": {
-        "name": "Last Medicine"
-      },
-      "last_activity": {
-        "name": "Last Activity"
-      },
-      "last_milestone": {
-        "name": "Last Milestone"
-      },
-      "last_doctor_visit": {
-        "name": "Last Doctor Visit"
-      },
-      "last_vaccine": {
-        "name": "Last Vaccine"
-      },
-      "weight": {
-        "name": "Weight"
-      },
-      "length": {
-        "name": "Length"
-      },
-      "head": {
-        "name": "Head Circumference"
-      },
-      "last_temperature": {
-        "name": "Temperature"
+      "daily_summary": {
+        "name": "Daily summary"
       },
       "feeding_count": {
         "name": "Feedings"
       },
       "nursing_minutes": {
-        "name": "Nursing Minutes"
+        "name": "Nursing minutes"
       },
       "bottle_ml": {
-        "name": "Bottle Volume"
+        "name": "Bottle volume"
       },
       "diaper_count": {
         "name": "Diapers"
       },
       "poopy_count": {
-        "name": "Poopy Diapers"
+        "name": "Poopy diapers"
       },
       "wet_count": {
-        "name": "Wet Diapers"
+        "name": "Wet diapers"
       },
-      "time_since_last_feeding": {
-        "name": "Time Since Last Feeding"
+      "last_wet_diaper_time": {
+        "name": "Last wet diaper"
       },
-      "daily_summary": {
-        "name": "Daily Summary"
+      "last_dirty_diaper_time": {
+        "name": "Last dirty diaper"
       },
-      "feeding_timer": {
-        "name": "Next Feeding"
+      "last_bath": {
+        "name": "Bath"
       },
-      "bedtime_analysis": {
-        "name": "Average Bedtime"
+      "last_milestone": {
+        "name": "Last milestone"
+      },
+      "last_doctor_visit": {
+        "name": "Last doctor visit"
+      },
+      "last_vaccine": {
+        "name": "Last vaccine"
+      },
+      "latest_activity": {
+        "name": "Last activity"
+      },
+      "recent_entries": {
+        "name": "Recent entries"
+      },
+      "pump_summary": {
+        "name": "Pump summary"
+      },
+      "babies_asleep": {
+        "name": "Babies asleep"
+      },
+      "account_feeds_today": {
+        "name": "Feeds today"
+      },
+      "last_fed_baby": {
+        "name": "Last fed baby"
+      },
+      "pumped_milk_inventory": {
+        "name": "Pumped milk inventory"
       },
       "next_feed": {
-        "name": "Next Feed"
+        "name": "Next feed"
       },
       "feed_interval": {
-        "name": "Feed Interval"
+        "name": "Feed interval"
       },
       "next_sleep": {
-        "name": "Next Sleep"
+        "name": "Next sleep"
       },
       "expected_wake": {
-        "name": "Expected Wake"
+        "name": "Expected wake"
       },
       "wake_window": {
-        "name": "Wake Window"
+        "name": "Wake window"
       },
       "intake_24h": {
         "name": "Intake 24h"
       },
       "intake_status": {
-        "name": "Intake Status",
+        "name": "Intake status",
         "state": {
           "low": "Low",
           "ok": "OK",
@@ -207,7 +458,7 @@
         }
       },
       "diaper_adequacy": {
-        "name": "Diaper Adequacy",
+        "name": "Diaper adequacy",
         "state": {
           "ok": "OK",
           "low": "Low",
@@ -215,164 +466,83 @@
         }
       },
       "weight_percentile": {
-        "name": "Weight Percentile"
+        "name": "Weight percentile"
       },
       "length_percentile": {
-        "name": "Length Percentile"
+        "name": "Length percentile"
       },
       "head_percentile": {
-        "name": "Head Percentile"
+        "name": "Head percentile"
       },
       "weight_gain": {
-        "name": "Weight Gain"
+        "name": "Weight gain"
       },
       "corrected_age": {
-        "name": "Corrected Age"
+        "name": "Corrected age"
+      },
+      "bedtime_analysis": {
+        "name": "Average bedtime"
       },
       "next_breast": {
-        "name": "Which Breast Next",
+        "name": "Which breast next",
         "state": {
           "left": "Left",
           "right": "Right",
           "unknown": "Unknown"
         }
       },
-      "next_medicine_dose": {
-        "name": "Next Medicine Dose"
-      },
       "upcoming_milestones": {
-        "name": "Upcoming Milestones"
+        "name": "Upcoming milestones"
       },
       "upcoming_vaccines": {
-        "name": "Upcoming Vaccines"
-      },
-      "recent_entries": {
-        "name": "Recent Entries"
+        "name": "Upcoming vaccines"
       },
       "next_feed_due": {
-        "name": "Next Feed Due"
+        "name": "Next feed due"
       },
       "next_feed_baby": {
-        "name": "Next Feed Baby"
-      },
-      "last_fed_baby": {
-        "name": "Last Fed Baby"
-      },
-      "babies_asleep": {
-        "name": "Babies Asleep"
-      },
-      "feeds_today": {
-        "name": "Feeds Today"
-      },
-      "pending_uploads": {
-        "name": "Pending Uploads"
-      },
-      "pumped_milk_inventory": {
-        "name": "Pumped Milk Inventory"
+        "name": "Next feed baby"
       }
     },
-    "binary_sensor": {
-      "feeding_overdue": {
-        "name": "Feeding Overdue"
+    "switch": {
+      "sleep": {
+        "name": "Sleep"
       },
-      "no_poop": {
-        "name": "No Poop"
+      "nursing_left": {
+        "name": "Nursing left"
       },
-      "low_wet_diapers": {
-        "name": "Low Wet Diapers"
+      "nursing_right": {
+        "name": "Nursing right"
       },
-      "fever": {
-        "name": "Fever"
-      },
-      "long_sleep": {
-        "name": "Long Sleep"
-      },
-      "intake_low": {
-        "name": "Intake Low"
-      },
-      "feed_due": {
-        "name": "Feed Due"
-      },
-      "wake_to_feed": {
-        "name": "Wake To Feed"
-      },
-      "sleep_due": {
-        "name": "Sleep Due"
-      },
-      "wake_overdue": {
-        "name": "Nap Running Long"
-      },
-      "night_mode": {
-        "name": "Night Mode"
-      },
-      "nursing": {
-        "name": "Nursing"
-      },
-      "sleep_source_active": {
-        "name": "Sleep Source"
+      "pump": {
+        "name": "Pump timer"
       }
     },
-    "button": {
-      "add_bottle": {
-        "name": "Add {size} Bottle"
+    "image": {
+      "photo": {
+        "name": "Photo"
       },
-      "add_diaper": {
-        "name": "Add {type} Diaper"
+      "photo_landscape": {
+        "name": "Photo landscape"
       },
-      "log_bath": {
-        "name": "Log Bath"
-      },
-      "start_sleep": {
-        "name": "Start Sleep"
-      },
-      "end_sleep": {
-        "name": "End Sleep"
-      },
-      "give_medicine": {
-        "name": "Give {medicine}"
-      },
-      "sync_now": {
-        "name": "Sync Now"
-      },
-      "force_resync": {
-        "name": "Force Resync"
-      },
-      "add_selected_bottle": {
-        "name": "Add Bottle"
-      },
-      "give_selected_medicine": {
-        "name": "Give Medicine"
-      },
-      "start_nursing_left": {
-        "name": "Start Nursing Left"
-      },
-      "start_nursing_right": {
-        "name": "Start Nursing Right"
-      },
-      "end_nursing": {
-        "name": "End Nursing"
-      },
-      "log_tummy_time": {
-        "name": "Log Tummy Time"
-      },
-      "undo_last": {
-        "name": "Undo Last Entry"
+      "latest_photo": {
+        "name": "Latest photo"
       }
     },
     "number": {
       "bottle_size": {
-        "name": "Bottle Size"
+        "name": "Bottle size"
       },
       "medicine_amount": {
-        "name": "Medicine Amount"
+        "name": "Medicine amount"
       },
       "tummy_time_minutes": {
-        "name": "Tummy Time Minutes"
+        "name": "Tummy time minutes"
       }
     },
     "select": {
       "bottle_type": {
-        "name": "Bottle Type",
+        "name": "Bottle type",
         "state": {
           "formula": "Formula",
           "pumped": "Pumped"
@@ -380,17 +550,6 @@
       },
       "medicine": {
         "name": "Medicine"
-      }
-    },
-    "image": {
-      "baby_photo": {
-        "name": "Photo"
-      },
-      "baby_photo_landscape": {
-        "name": "Photo Landscape"
-      },
-      "latest_photo": {
-        "name": "Latest Photo"
       }
     },
     "calendar": {
@@ -411,933 +570,727 @@
               "bath": "Bath",
               "medicine": "Medicine",
               "photo": "Photo added",
-              "undo": "Entry undone"
+              "undo": "Entry deleted"
             }
           }
         }
       }
     }
   },
-  "exceptions": {
-    "no_entry": {
-      "message": "No Baby Tracker account is set up"
-    },
-    "device_not_a_baby": {
-      "message": "That device isn't one of your Baby Tracker babies"
-    },
-    "baby_not_found": {
-      "message": "Baby {baby_name} not found"
-    },
-    "no_babies": {
-      "message": "No babies found in Baby Tracker"
-    },
-    "baby_required": {
-      "message": "baby_name is required when there are multiple babies ({names})"
-    },
-    "medicine_not_found": {
-      "message": "Medicine {name} not found. Create it with the create_medicine action, or set create to true when logging it"
-    },
-    "milestone_not_found": {
-      "message": "Milestone {name} not found"
-    },
-    "vaccine_not_found": {
-      "message": "Vaccine {name} not found"
-    },
-    "action_failed": {
-      "message": "Failed to {action}: {error}"
-    },
-    "food_not_found": {
-      "message": "Food {name} not found. Create it with the create_food action, or set create to true when adding it"
-    },
-    "no_medicine_selected": {
-      "message": "This account has no medicines to choose from; add one in the Baby Tracker app"
-    },
-    "no_medicine_amount": {
-      "message": "Set the Medicine Amount first; this medicine has no usual amount in the Baby Tracker app"
-    },
-    "no_nursing_timer": {
-      "message": "No nursing timer is running; press Start Nursing Left or Right first"
-    },
-    "nothing_to_undo": {
-      "message": "Nothing to undo: no entry was logged in the last {hours} hours"
-    },
-    "delete_failed": {
-      "message": "Could not delete {object_type} {object_id}: {error}"
-    },
-    "photo_one_source": {
-      "message": "Give only one of photo, image_entity and camera_entity"
-    },
-    "photo_required": {
-      "message": "Give a photo, an image_entity or a camera_entity to attach"
-    },
-    "photo_path_not_allowed": {
-      "message": "{path} can't be attached: photos must be in the baby_tracker folder of the configuration folder, or in www or media (which must be allowed paths)"
-    },
-    "photo_not_found": {
-      "message": "There is no photo file at {path}"
-    },
-    "photo_snapshot_failed": {
-      "message": "Could not get a picture from {entity_id}: {error}"
-    }
-  },
-  "issues": {
-    "uploads_pending": {
-      "title": "Baby Tracker records aren't reaching the server",
-      "description": "{count} record(s) logged in Home Assistant have not been uploaded to the Baby Tracker server for several updates in a row. They are kept and will be sent once the server accepts them. Check your internet connection and that the Baby Tracker service is up; the Sync Now button tries again."
-    },
-    "account_reset": {
-      "title": "Baby Tracker account was reset",
-      "description": "The Baby Tracker account was reset or recreated, so the data kept in Home Assistant belongs to the old group and syncing has stopped. Press the Force Resync button (or call the baby_tracker.force_resync service) to rejoin the group. Records that were never uploaded are discarded."
-    },
-    "custom_sentences": {
-      "title": "Install the Baby Tracker voice commands",
-      "fix_flow": {
-        "step": {
-          "confirm": {
-            "title": "Install the Baby Tracker voice commands",
-            "description": "Home Assistant only reads Assist sentences from {folder}. Select Submit to write the Baby Tracker sentence file there, with your babies' names filled in, so you can say things like \"{baby} had a wet diaper\" or \"when did {baby} last eat\". An existing baby_tracker.yaml in that folder is replaced.\n\nThe conversation agent is asked to reload the sentences. If a command is not recognised straight away, restart Home Assistant."
-          }
-        },
-        "error": {
-          "write_failed": "The sentence file could not be written. Check the Home Assistant log, and that the configuration folder is writable."
-        },
-        "abort": {
-          "no_entry": "No Baby Tracker account is set up"
-        }
-      }
-    }
-  },
   "services": {
-    "add_diaper": {
-      "name": "Add Diaper",
-      "description": "Adds a diaper change record to Baby Tracker.",
+    "log_diaper": {
+      "name": "Log diaper",
+      "description": "Adds a diaper record for a baby, as Home Assistant's own device in the Baby Tracker account.",
       "fields": {
-        "baby_name": {
-          "name": "Baby Name",
-          "description": "Name of the baby (required when you have more than one baby)."
-        },
         "device_id": {
           "name": "Baby",
-          "description": "The baby's Baby Tracker device (instead of Baby Name)."
+          "description": "The baby's device."
         },
-        "pee": {
-          "name": "Pee",
-          "description": "Whether the diaper was wet."
-        },
-        "poo": {
-          "name": "Poo",
-          "description": "Whether the diaper was dirty."
-        },
-        "note": {
-          "name": "Note",
-          "description": "Optional note for this record."
+        "type": {
+          "name": "Type",
+          "description": "What kind of diaper it was."
         },
         "time": {
           "name": "Time",
-          "description": "When it happened (defaults to now)."
-        }
-      }
-    },
-    "add_nursing": {
-      "name": "Add Nursing",
-      "description": "Adds a nursing session record to Baby Tracker.",
-      "fields": {
-        "baby_name": {
-          "name": "Baby Name",
-          "description": "Name of the baby (required when you have more than one baby)."
-        },
-        "device_id": {
-          "name": "Baby",
-          "description": "The baby's Baby Tracker device (instead of Baby Name)."
-        },
-        "left_duration": {
-          "name": "Left Duration",
-          "description": "Duration on the left side (minutes)."
-        },
-        "right_duration": {
-          "name": "Right Duration",
-          "description": "Duration on the right side (minutes)."
-        },
-        "both_duration": {
-          "name": "Both Duration",
-          "description": "Duration on both sides (minutes)."
-        },
-        "finish_side": {
-          "name": "Finish Side",
-          "description": "Which side the session finished on."
+          "description": "When it happened. Defaults to now. A time without an offset is read in Home Assistant's time zone."
         },
         "note": {
           "name": "Note",
-          "description": "Optional note for this record."
+          "description": "An optional note to save with the diaper."
         },
-        "time": {
-          "name": "Time",
-          "description": "When it started (defaults to now)."
+        "object_id": {
+          "name": "Record ID",
+          "description": "A UUID you choose. Reuse the same one to retry safely: if a write with this ID already landed, nothing is added again. Leave it empty for a new diaper each time."
         }
       }
     },
-    "add_formula": {
-      "name": "Add Formula",
-      "description": "Adds a formula feeding record to Baby Tracker.",
+    "undo": {
+      "name": "Undo",
+      "description": "Deletes a record Home Assistant created. Without a record ID, it deletes the most recent one, and running it again deletes the next older one. Records made by the phones can't be deleted here.",
       "fields": {
-        "baby_name": {
-          "name": "Baby Name",
-          "description": "Name of the baby (required when you have more than one baby)."
+        "config_entry_id": {
+          "name": "Account",
+          "description": "The Baby Tracker account to undo in. Use this or a baby."
         },
         "device_id": {
           "name": "Baby",
-          "description": "The baby's Baby Tracker device (instead of Baby Name)."
+          "description": "A baby's device. With no record ID, only that baby's most recent record is deleted. Use this or an account."
+        },
+        "object_id": {
+          "name": "Record ID",
+          "description": "The ID of the record to delete. Defaults to the most recent record Home Assistant created."
+        }
+      }
+    },
+    "log_bottle": {
+      "name": "Log bottle",
+      "description": "Adds a formula or pumped-milk bottle for a baby, as Home Assistant's own device in the Baby Tracker account.",
+      "fields": {
+        "device_id": {
+          "name": "Baby",
+          "description": "The baby's device."
+        },
+        "kind": {
+          "name": "Kind",
+          "description": "Formula or pumped milk."
         },
         "amount": {
           "name": "Amount",
-          "description": "Amount in ml (or oz if English Measure is on)."
-        },
-        "is_english_measure": {
-          "name": "English Measure",
-          "description": "Whether the amount is in oz (on) or ml (off). Defaults to the integration's unit setting."
-        },
-        "note": {
-          "name": "Note",
-          "description": "Optional note for this record."
-        },
-        "time": {
-          "name": "Time",
-          "description": "When it happened (defaults to now)."
-        }
-      }
-    },
-    "add_pumped": {
-      "name": "Add Pumped Milk",
-      "description": "Adds a pumped milk feeding record to Baby Tracker.",
-      "fields": {
-        "baby_name": {
-          "name": "Baby Name",
-          "description": "Name of the baby (required when you have more than one baby)."
-        },
-        "device_id": {
-          "name": "Baby",
-          "description": "The baby's Baby Tracker device (instead of Baby Name)."
-        },
-        "amount": {
-          "name": "Amount",
-          "description": "Amount in ml (or oz if English Measure is on)."
-        },
-        "is_english_measure": {
-          "name": "English Measure",
-          "description": "Whether the amount is in oz (on) or ml (off). Defaults to the integration's unit setting."
-        },
-        "note": {
-          "name": "Note",
-          "description": "Optional note for this record."
-        },
-        "time": {
-          "name": "Time",
-          "description": "When it happened (defaults to now)."
-        }
-      }
-    },
-    "add_temperature": {
-      "name": "Add Temperature",
-      "description": "Adds a temperature record to Baby Tracker.",
-      "fields": {
-        "baby_name": {
-          "name": "Baby Name",
-          "description": "Name of the baby (required when you have more than one baby)."
-        },
-        "device_id": {
-          "name": "Baby",
-          "description": "The baby's Baby Tracker device (instead of Baby Name)."
-        },
-        "temperature": {
-          "name": "Temperature",
-          "description": "Temperature value."
-        },
-        "is_fahrenheit": {
-          "name": "Fahrenheit",
-          "description": "Whether the temperature is in Fahrenheit (on) or Celsius (off). Defaults to the integration's unit setting."
-        },
-        "note": {
-          "name": "Note",
-          "description": "Optional note for this record."
-        },
-        "time": {
-          "name": "Time",
-          "description": "When it was taken (defaults to now)."
-        }
-      }
-    },
-    "log_bath": {
-      "name": "Log Bath",
-      "description": "Logs a bath to Baby Tracker.",
-      "fields": {
-        "baby_name": {
-          "name": "Baby Name",
-          "description": "Name of the baby (required when you have more than one baby)."
-        },
-        "device_id": {
-          "name": "Baby",
-          "description": "The baby's Baby Tracker device (instead of Baby Name)."
-        },
-        "bath_type": {
-          "name": "Bath Type",
-          "description": "Type of bath (optional)."
-        },
-        "note": {
-          "name": "Note",
-          "description": "Optional note for this record."
-        },
-        "time": {
-          "name": "Time",
-          "description": "When it happened (defaults to now)."
-        }
-      }
-    },
-    "log_pump": {
-      "name": "Log Pump Session",
-      "description": "Logs a pumping session to Baby Tracker.",
-      "fields": {
-        "baby_name": {
-          "name": "Baby Name",
-          "description": "Not used; pump sessions belong to the account, not a baby."
-        },
-        "left_duration": {
-          "name": "Left Duration",
-          "description": "Duration on the left side (minutes)."
-        },
-        "right_duration": {
-          "name": "Right Duration",
-          "description": "Duration on the right side (minutes)."
-        },
-        "left_amount": {
-          "name": "Left Amount",
-          "description": "Amount from the left side (ml, or oz if English Measure is on)."
-        },
-        "right_amount": {
-          "name": "Right Amount",
-          "description": "Amount from the right side (ml, or oz if English Measure is on)."
-        },
-        "is_english_scale": {
-          "name": "English Measure",
-          "description": "Whether the amounts are in oz (on) or ml (off). Defaults to the integration's unit setting."
-        },
-        "note": {
-          "name": "Note",
-          "description": "Optional note for this record."
-        },
-        "time": {
-          "name": "Time",
-          "description": "When it happened (defaults to now)."
-        }
-      }
-    },
-    "log_medicine": {
-      "name": "Log Medicine",
-      "description": "Logs a medicine dose to Baby Tracker.",
-      "fields": {
-        "baby_name": {
-          "name": "Baby Name",
-          "description": "Name of the baby (required when you have more than one baby)."
-        },
-        "device_id": {
-          "name": "Baby",
-          "description": "The baby's Baby Tracker device (instead of Baby Name)."
-        },
-        "medicine_name": {
-          "name": "Medicine Name",
-          "description": "Name of the medicine, as it is in the app (for example \"Gas Drops\", \"Gripe Water\" or \"Vitamin D\")."
-        },
-        "amount": {
-          "name": "Amount",
-          "description": "Amount given."
-        },
-        "create": {
-          "name": "Create",
-          "description": "Create the medicine first when the account has no medicine of that name (its usual dose is set to the amount)."
-        },
-        "note": {
-          "name": "Note",
-          "description": "Optional note for this record."
-        },
-        "time": {
-          "name": "Time",
-          "description": "When it was given (defaults to now)."
-        }
-      }
-    },
-    "create_medicine": {
-      "name": "Create Medicine",
-      "description": "Creates a medicine in Baby Tracker (for every baby on the account). It then appears in the Medicine select and can be logged. Does nothing if a medicine of that name exists.",
-      "fields": {
-        "name": {
-          "name": "Name",
-          "description": "Name of the new medicine (for example \"Vitamin D\")."
-        },
-        "amount": {
-          "name": "Usual Dose",
-          "description": "The usual amount given each time."
+          "description": "How much the baby had. Must be more than zero."
         },
         "unit": {
           "name": "Unit",
-          "description": "The unit of the dose, for example ml, mg or drops."
-        },
-        "interval_hours": {
-          "name": "Interval Hours",
-          "description": "Hours between doses (0 for none)."
-        },
-        "prescription": {
-          "name": "Prescription",
-          "description": "Whether this is a prescription medicine."
-        }
-      }
-    },
-    "create_food": {
-      "name": "Create Food",
-      "description": "Creates a food for solids feeds in Baby Tracker (for every baby on the account). Does nothing if a food of that name exists.",
-      "fields": {
-        "name": {
-          "name": "Name",
-          "description": "Name of the new food (for example \"Mango\")."
-        },
-        "is_bottle": {
-          "name": "Bottle",
-          "description": "Whether the food is given from a bottle (for example a supplement drink)."
-        }
-      }
-    },
-    "log_growth": {
-      "name": "Log Growth Measurement",
-      "description": "Logs a growth measurement (weight, length and head circumference) to Baby Tracker.",
-      "fields": {
-        "baby_name": {
-          "name": "Baby Name",
-          "description": "Name of the baby (required when you have more than one baby)."
-        },
-        "device_id": {
-          "name": "Baby",
-          "description": "The baby's Baby Tracker device (instead of Baby Name)."
-        },
-        "weight": {
-          "name": "Weight",
-          "description": "Weight (pounds or kilograms, see Weight in Pounds)."
-        },
-        "length": {
-          "name": "Length/Height",
-          "description": "Length or height (inches or centimeters, see Length in Inches)."
-        },
-        "head": {
-          "name": "Head Circumference",
-          "description": "Head circumference (inches or centimeters, see Length in Inches)."
-        },
-        "is_english_weight_scale": {
-          "name": "Weight in Pounds",
-          "description": "Whether the weight is in pounds (on) or kilograms (off). Defaults to the integration's unit setting."
-        },
-        "is_english_length_scale": {
-          "name": "Length in Inches",
-          "description": "Whether the length and head circumference are in inches (on) or centimeters (off). Defaults to the integration's unit setting."
-        },
-        "note": {
-          "name": "Note",
-          "description": "Optional note for this record."
+          "description": "The unit of the amount. Defaults to fl. oz."
         },
         "time": {
           "name": "Time",
-          "description": "When it was measured (defaults to now)."
-        }
-      }
-    },
-    "log_milestone": {
-      "name": "Log Milestone",
-      "description": "Logs a milestone to Baby Tracker.",
-      "fields": {
-        "baby_name": {
-          "name": "Baby Name",
-          "description": "Name of the baby (required when you have more than one baby)."
-        },
-        "device_id": {
-          "name": "Baby",
-          "description": "The baby's Baby Tracker device (instead of Baby Name)."
-        },
-        "milestone_name": {
-          "name": "Milestone Name",
-          "description": "Name of the milestone, as it is in the app (for example \"First smile\", \"Raise head\" or \"First laugh\")."
+          "description": "When the bottle was given. Defaults to now. A time without an offset is read in Home Assistant's time zone."
         },
         "note": {
           "name": "Note",
-          "description": "Optional note for this record."
+          "description": "An optional note to save with the record."
         },
-        "time": {
-          "name": "Time",
-          "description": "When it happened (defaults to now)."
+        "object_id": {
+          "name": "Record ID",
+          "description": "A UUID you choose. Reuse the same one to retry safely: if a write with this ID already landed, nothing is added again. Leave it empty for a new record each time."
         }
       }
     },
-    "log_doctor_visit": {
-      "name": "Log Doctor Visit",
-      "description": "Logs a doctor visit or appointment. It is saved in Home Assistant only; it is not synced to the app, which has no doctor visit format Home Assistant can send safely.",
+    "log_nursing": {
+      "name": "Log nursing",
+      "description": "Adds a finished nursing session for a baby. Give the minutes on one side or both.",
       "fields": {
-        "baby_name": {
-          "name": "Baby Name",
-          "description": "Name of the baby (required when you have more than one baby)."
-        },
         "device_id": {
           "name": "Baby",
-          "description": "The baby's Baby Tracker device (instead of Baby Name)."
+          "description": "The baby's device."
         },
-        "is_appointment": {
-          "name": "Is Appointment",
-          "description": "Whether this is a scheduled appointment (rather than a sick visit)."
+        "left_minutes": {
+          "name": "Left side (minutes)",
+          "description": "Whole minutes on the left side."
         },
-        "visit_type": {
-          "name": "Visit Type",
-          "description": "Type of visit (0 is a general checkup)."
+        "right_minutes": {
+          "name": "Right side (minutes)",
+          "description": "Whole minutes on the right side."
+        },
+        "finish_side": {
+          "name": "Start side",
+          "description": "The side the session started on, which the app shows as its start side. Defaults to the only side used, or no side when both were."
+        },
+        "end_time": {
+          "name": "End time",
+          "description": "When the session ended. Defaults to now. It starts that many minutes earlier, the total of both sides. A time without an offset is read in Home Assistant's time zone."
         },
         "note": {
           "name": "Note",
-          "description": "Optional note for this record."
+          "description": "An optional note to save with the record."
         },
-        "doctor_note": {
-          "name": "Doctor's Notes",
-          "description": "Notes from the doctor."
-        },
-        "symptom": {
-          "name": "Symptoms",
-          "description": "Symptoms noted during the visit."
-        },
-        "time": {
-          "name": "Time",
-          "description": "When the visit was or will be (defaults to now)."
-        }
-      }
-    },
-    "log_vaccine": {
-      "name": "Log Vaccine",
-      "description": "Logs a vaccine to Baby Tracker.",
-      "fields": {
-        "baby_name": {
-          "name": "Baby Name",
-          "description": "Name of the baby (required when you have more than one baby)."
-        },
-        "device_id": {
-          "name": "Baby",
-          "description": "The baby's Baby Tracker device (instead of Baby Name)."
-        },
-        "vaccine_name": {
-          "name": "Vaccine Name",
-          "description": "Name of the vaccine, as it is in the app (for example \"HepB\", \"DTaP\" or \"MMR\")."
-        },
-        "note": {
-          "name": "Note",
-          "description": "Optional note for this record."
-        },
-        "time": {
-          "name": "Time",
-          "description": "When it was given (defaults to now)."
+        "object_id": {
+          "name": "Record ID",
+          "description": "A UUID you choose. Reuse the same one to retry safely: if a write with this ID already landed, nothing is added again. Leave it empty for a new record each time."
         }
       }
     },
     "log_sleep": {
-      "name": "Log Sleep",
-      "description": "Logs the start or the end of a sleep to Baby Tracker.",
+      "name": "Log sleep",
+      "description": "Adds a finished sleep for a baby. The length is rounded to whole minutes.",
       "fields": {
-        "baby_name": {
-          "name": "Baby Name",
-          "description": "Name of the baby (required when you have more than one baby)."
-        },
         "device_id": {
           "name": "Baby",
-          "description": "The baby's Baby Tracker device (instead of Baby Name)."
+          "description": "The baby's device."
         },
-        "is_start": {
-          "name": "Is Start",
-          "description": "Whether the baby is going to sleep (on) or waking up (off)."
+        "start": {
+          "name": "Start",
+          "description": "When the sleep began. A time without an offset is read in Home Assistant's time zone."
+        },
+        "end": {
+          "name": "End",
+          "description": "When the sleep ended. It must be after the start."
         },
         "note": {
           "name": "Note",
-          "description": "Optional note for this record."
+          "description": "An optional note to save with the record."
+        },
+        "object_id": {
+          "name": "Record ID",
+          "description": "A UUID you choose. Reuse the same one to retry safely: if a write with this ID already landed, nothing is added again. Leave it empty for a new record each time."
+        }
+      }
+    },
+    "log_pump": {
+      "name": "Log pump",
+      "description": "Adds a pumping session to a Baby Tracker account. A pump belongs to the account, not a baby. Give the total amount, or the amount for one side or both (then the total is their sum).",
+      "fields": {
+        "config_entry_id": {
+          "name": "Account",
+          "description": "The Baby Tracker account to log the pump to."
+        },
+        "amount": {
+          "name": "Amount",
+          "description": "The total pumped, for a pump that wasn't split by side. Use this or the side amounts, not both."
+        },
+        "minutes": {
+          "name": "Minutes",
+          "description": "How long the session lasted, with both sides together. Use this or the minutes for each side, not both."
+        },
+        "left_amount": {
+          "name": "Left amount",
+          "description": "How much came from the left side. Use this and the right side instead of the total."
+        },
+        "right_amount": {
+          "name": "Right amount",
+          "description": "How much came from the right side. Use this and the left side instead of the total."
+        },
+        "unit": {
+          "name": "Unit",
+          "description": "The unit of the amounts. Defaults to fl. oz."
+        },
+        "left_minutes": {
+          "name": "Left side (minutes)",
+          "description": "Whole minutes on the left side."
+        },
+        "right_minutes": {
+          "name": "Right side (minutes)",
+          "description": "Whole minutes on the right side."
+        },
+        "finish_side": {
+          "name": "Side",
+          "description": "The side to record for the session. Defaults to the only side used, or no side when both were, as the app saves most two-sided pumps."
+        },
+        "time": {
+          "name": "Start time",
+          "description": "When the session began. Defaults to now. A time without an offset is read in Home Assistant's time zone."
+        },
+        "note": {
+          "name": "Note",
+          "description": "An optional note to save with the record."
+        },
+        "object_id": {
+          "name": "Record ID",
+          "description": "A UUID you choose. Reuse the same one to retry safely: if a write with this ID already landed, nothing is added again. Leave it empty for a new record each time."
+        }
+      }
+    },
+    "start_sleep": {
+      "name": "Start sleep",
+      "description": "Starts a sleep timer for a baby. It syncs at once, so the phones show the sleep running.",
+      "fields": {
+        "device_id": {
+          "name": "Baby",
+          "description": "The baby's device."
+        },
+        "start": {
+          "name": "Start",
+          "description": "When the sleep began. Defaults to now. It can't be in the future or more than 24 hours ago. A time without an offset is read in Home Assistant's time zone."
+        },
+        "note": {
+          "name": "Note",
+          "description": "An optional note to save with the sleep."
+        },
+        "object_id": {
+          "name": "Record ID",
+          "description": "A UUID you choose. Reuse the same one to retry safely: if a sleep with this ID already started, nothing is added again."
+        }
+      }
+    },
+    "stop_sleep": {
+      "name": "Stop sleep",
+      "description": "Ends the baby's running sleep, whether it started in Home Assistant or on a phone.",
+      "fields": {
+        "device_id": {
+          "name": "Baby",
+          "description": "The baby's device."
+        },
+        "end": {
+          "name": "End",
+          "description": "When the sleep ended. Defaults to now. A sleep longer than 24 hours is saved as 24 hours."
+        }
+      }
+    },
+    "start_nursing": {
+      "name": "Start nursing",
+      "description": "Starts Home Assistant's nursing timer on a side, or switches to that side if the timer is on the other one. Nothing is saved until the timer stops.",
+      "fields": {
+        "device_id": {
+          "name": "Baby",
+          "description": "The baby's device."
+        },
+        "side": {
+          "name": "Side",
+          "description": "The side to nurse on."
+        }
+      }
+    },
+    "switch_nursing_side": {
+      "name": "Switch nursing side",
+      "description": "Moves the running nursing timer to the other side, keeping the time on the first.",
+      "fields": {
+        "device_id": {
+          "name": "Baby",
+          "description": "The baby's device."
+        }
+      }
+    },
+    "stop_nursing": {
+      "name": "Stop nursing",
+      "description": "Stops the nursing timer and saves one nursing record with each side's minutes, the side it started on, and the start time.",
+      "fields": {
+        "device_id": {
+          "name": "Baby",
+          "description": "The baby's device."
+        },
+        "note": {
+          "name": "Note",
+          "description": "An optional note to save with the nursing record."
+        }
+      }
+    },
+    "discard_nursing": {
+      "name": "Discard nursing",
+      "description": "Throws away a nursing timer that is running in Home Assistant, without saving anything. Use it for a timer that was started or left running by mistake.",
+      "fields": {
+        "device_id": {
+          "name": "Baby",
+          "description": "The baby's device."
+        }
+      }
+    },
+    "start_pump": {
+      "name": "Start pump",
+      "description": "Starts Home Assistant's pump timer for a Baby Tracker account. Nothing is saved until the timer stops. Starting while it runs is an error.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Account",
+          "description": "The Baby Tracker account whose pump timer to start."
+        }
+      }
+    },
+    "stop_pump": {
+      "name": "Stop pump",
+      "description": "Stops Home Assistant's pump timer and saves one pumping session. The minutes are the time since the start, rounded to whole minutes. Give the amount to save the total with it; without one, the session is saved with an amount of 0 (no volume).",
+      "fields": {
+        "config_entry_id": {
+          "name": "Account",
+          "description": "The Baby Tracker account whose pump timer to stop."
+        },
+        "amount": {
+          "name": "Amount",
+          "description": "The total pumped. Leave it out to save the session with no volume."
+        },
+        "unit": {
+          "name": "Unit",
+          "description": "The unit of the amount. Defaults to fl. oz."
+        },
+        "note": {
+          "name": "Note",
+          "description": "An optional note to save with the pump."
+        }
+      }
+    },
+    "log_medicine": {
+      "name": "Log medicine",
+      "description": "Adds a dose of a medicine a baby was given, as Home Assistant's own device in the Baby Tracker account.",
+      "fields": {
+        "device_id": {
+          "name": "Baby",
+          "description": "The baby's device."
         },
         "time": {
           "name": "Time",
-          "description": "When the baby fell asleep or woke up (defaults to now)."
+          "description": "When it happened. Defaults to now. A time without an offset is read in Home Assistant's time zone."
+        },
+        "note": {
+          "name": "Note",
+          "description": "An optional note to save with the dose."
+        },
+        "object_id": {
+          "name": "Record ID",
+          "description": "A UUID you choose. Reuse the same one to retry safely: if a write with this ID already landed, nothing is added again. Leave it empty for a new dose each time."
+        },
+        "medicine": {
+          "name": "Medicine",
+          "description": "The medicine's name as the app shows it. It must be one the account has used or added in the app."
+        },
+        "amount": {
+          "name": "Amount",
+          "description": "How much was given, in the medicine's own unit. Defaults to its usual dose."
         }
       }
     },
     "log_activity": {
-      "name": "Log Activity",
-      "description": "Logs an activity such as tummy time to Baby Tracker.",
+      "name": "Log activity",
+      "description": "Adds an activity, such as tummy time, as Home Assistant's own device in the Baby Tracker account. It can be of any activity type the account has: one built into the app, or one added in the app.",
       "fields": {
-        "baby_name": {
-          "name": "Baby Name",
-          "description": "Name of the baby (required when you have more than one baby)."
-        },
         "device_id": {
           "name": "Baby",
-          "description": "The baby's Baby Tracker device (instead of Baby Name)."
+          "description": "The baby's device."
         },
-        "activity_name": {
-          "name": "Activity Name",
-          "description": "Name of the activity (defaults to Tummy Time). An activity of that name in the app is reused."
+        "activity": {
+          "name": "Activity",
+          "description": "The activity type's name as the app shows it, such as Tummy Time, or its ID. It must be built into the app or added in the app."
         },
-        "duration": {
-          "name": "Duration",
-          "description": "How long it lasted (minutes)."
-        },
-        "note": {
-          "name": "Note",
-          "description": "Optional note for this record."
+        "minutes": {
+          "name": "Minutes",
+          "description": "How long it lasted. Leave it empty or 0 when it wasn't timed."
         },
         "time": {
           "name": "Time",
-          "description": "When it started (defaults to now)."
-        }
-      }
-    },
-    "add_solids": {
-      "name": "Add Solids",
-      "description": "Logs a solids feed (one of the foods in the app's solids list) to Baby Tracker.",
-      "fields": {
-        "baby_name": {
-          "name": "Baby Name",
-          "description": "Name of the baby (required when you have more than one baby)."
-        },
-        "device_id": {
-          "name": "Baby",
-          "description": "The baby's Baby Tracker device (instead of Baby Name)."
-        },
-        "food_name": {
-          "name": "Food Name",
-          "description": "Name of the food, as it is in the app (for example \"Banana\" or \"Rice cereal\")."
-        },
-        "amount": {
-          "name": "Amount",
-          "description": "How much was eaten, in the unit below."
-        },
-        "unit": {
-          "name": "Unit",
-          "description": "The unit of the amount, for example tbsp or g."
-        },
-        "is_english_measure": {
-          "name": "English Measure",
-          "description": "Whether the amount is in English units (on) or metric (off). Defaults to the integration's unit setting."
-        },
-        "create": {
-          "name": "Create",
-          "description": "Create the food first when the account has no food of that name."
+          "description": "When it happened. Defaults to now. A time without an offset is read in Home Assistant's time zone."
         },
         "note": {
           "name": "Note",
-          "description": "Optional note for this record."
-        },
-        "time": {
-          "name": "Time",
-          "description": "When it happened (defaults to now)."
-        }
-      }
-    },
-    "undo_last": {
-      "name": "Undo Last Entry",
-      "description": "Deletes a baby's newest record (of any kind) from this and every other device, for when the wrong button was pressed.",
-      "fields": {
-        "baby_name": {
-          "name": "Baby Name",
-          "description": "Name of the baby (required when you have more than one baby)."
-        },
-        "device_id": {
-          "name": "Baby",
-          "description": "The baby's Baby Tracker device (instead of Baby Name)."
-        },
-        "within_hours": {
-          "name": "Within Hours",
-          "description": "Only undo a record from this many hours back (default 24); older entries are left alone."
-        }
-      }
-    },
-    "delete_record": {
-      "name": "Delete Record",
-      "description": "Deletes one record from this and every other device. Find a record's type and ID in the Recent Entries sensor's records attribute.",
-      "fields": {
-        "baby_name": {
-          "name": "Baby Name",
-          "description": "Name of the baby, only used to report the deletion on the baby's Activity event."
-        },
-        "device_id": {
-          "name": "Baby",
-          "description": "The baby's Baby Tracker device (instead of Baby Name)."
-        },
-        "object_type": {
-          "name": "Record Type",
-          "description": "The kind of record, as the Recent Entries sensor lists it."
+          "description": "An optional note to save with the activity."
         },
         "object_id": {
           "name": "Record ID",
-          "description": "The record's ID, from the Recent Entries sensor."
+          "description": "A UUID you choose. Reuse the same one to retry safely: if a write with this ID already landed, nothing is added again. Leave it empty for a new activity each time."
+        }
+      }
+    },
+    "log_solids": {
+      "name": "Log solid food",
+      "description": "Adds one solid food (or a drink other than milk) as Home Assistant's own device in the Baby Tracker account. A food the account doesn't have yet is added to its food list first.",
+      "fields": {
+        "device_id": {
+          "name": "Baby",
+          "description": "The baby's device."
+        },
+        "food": {
+          "name": "Food",
+          "description": "The food's name, matched ignoring case, or its ID. A new name is added to the account's food list."
+        },
+        "amount": {
+          "name": "Amount",
+          "description": "How much, counted in the unit. Defaults to 1."
+        },
+        "unit": {
+          "name": "Unit",
+          "description": "What the amount counts, as free text such as serving, Tsp or Pieces. Defaults to serving."
+        },
+        "meal_id": {
+          "name": "Meal ID",
+          "description": "A UUID shared by the foods eaten together, so the app shows them as one meal. Leave it empty for a food on its own."
+        },
+        "time": {
+          "name": "Time",
+          "description": "When it was eaten. Defaults to now. A time without an offset is read in Home Assistant's time zone."
+        },
+        "note": {
+          "name": "Note",
+          "description": "An optional note to save with the food."
+        },
+        "object_id": {
+          "name": "Record ID",
+          "description": "A UUID you choose. Reuse the same one to retry safely: if a write with this ID already landed, nothing is added again. Leave it empty for a new record each time."
+        }
+      }
+    },
+    "log_temperature": {
+      "name": "Log temperature",
+      "description": "Adds a temperature reading as Home Assistant's own device in the Baby Tracker account. It's saved in the unit it was taken in, not converted.",
+      "fields": {
+        "device_id": {
+          "name": "Baby",
+          "description": "The baby's device."
+        },
+        "temperature": {
+          "name": "Temperature",
+          "description": "The reading, such as 100.4 in °F or 38 in °C. A reading no body could have (outside 86 to 113 °F, or 30 to 45 °C) is refused, which catches a reading in one unit given as the other."
+        },
+        "unit": {
+          "name": "Unit",
+          "description": "°F or °C. Defaults to the one Home Assistant's unit system uses."
+        },
+        "time": {
+          "name": "Time",
+          "description": "When it was taken. Defaults to now. A time without an offset is read in Home Assistant's time zone."
+        },
+        "note": {
+          "name": "Note",
+          "description": "An optional note to save with the temperature."
+        },
+        "object_id": {
+          "name": "Record ID",
+          "description": "A UUID you choose. Reuse the same one to retry safely: if a write with this ID already landed, nothing is added again. Leave it empty for a new temperature each time."
+        }
+      }
+    },
+    "log_bath": {
+      "name": "Log bath",
+      "description": "Adds a bath, as an activity called Bath that the app lists with the other activities. The Bath activity is added to the account first if it isn't there.",
+      "fields": {
+        "device_id": {
+          "name": "Baby",
+          "description": "The baby's device."
+        },
+        "minutes": {
+          "name": "Minutes",
+          "description": "How long the bath lasted. Defaults to 0, untimed."
+        },
+        "time": {
+          "name": "Time",
+          "description": "When the bath was. Defaults to now. A time without an offset is read in Home Assistant's time zone."
+        },
+        "note": {
+          "name": "Note",
+          "description": "An optional note to save with it."
+        },
+        "object_id": {
+          "name": "Record ID",
+          "description": "A UUID you choose. Reuse the same one to retry safely: if a write with this ID already landed, nothing is added again. Leave it empty for a new record each time."
+        }
+      }
+    },
+    "log_growth": {
+      "name": "Log growth",
+      "description": "Adds a growth measurement: a weight, a length, a head circumference, or any of them together. Give at least one.",
+      "fields": {
+        "device_id": {
+          "name": "Baby",
+          "description": "The baby's device."
+        },
+        "weight": {
+          "name": "Weight",
+          "description": "The weight, in the weight unit. Pounds are decimal: 9 lb 4 oz is 9.25."
+        },
+        "weight_unit": {
+          "name": "Weight unit",
+          "description": "lb or kg. Defaults to lb."
+        },
+        "length": {
+          "name": "Length",
+          "description": "The length, in the length unit."
+        },
+        "head": {
+          "name": "Head circumference",
+          "description": "The head circumference, in the length unit."
+        },
+        "length_unit": {
+          "name": "Length unit",
+          "description": "in or cm, for both length and head circumference. Defaults to in."
+        },
+        "time": {
+          "name": "Time",
+          "description": "When it was measured. Defaults to now. A time without an offset is read in Home Assistant's time zone."
+        },
+        "note": {
+          "name": "Note",
+          "description": "An optional note to save with it."
+        },
+        "object_id": {
+          "name": "Record ID",
+          "description": "A UUID you choose. Reuse the same one to retry safely: if a write with this ID already landed, nothing is added again. Leave it empty for a new record each time."
+        }
+      }
+    },
+    "log_milestone": {
+      "name": "Log milestone",
+      "description": "Marks a milestone reached. A milestone the baby's list doesn't have yet is added to it first.",
+      "fields": {
+        "device_id": {
+          "name": "Baby",
+          "description": "The baby's device."
+        },
+        "milestone": {
+          "name": "Milestone",
+          "description": "The milestone's name, matched ignoring case, or its ID."
+        },
+        "time": {
+          "name": "Time",
+          "description": "When it was reached. Defaults to now. A time without an offset is read in Home Assistant's time zone."
+        },
+        "note": {
+          "name": "Note",
+          "description": "An optional note to save with it."
+        },
+        "object_id": {
+          "name": "Record ID",
+          "description": "A UUID you choose. Reuse the same one to retry safely: if a write with this ID already landed, nothing is added again. Leave it empty for a new record each time."
+        }
+      }
+    },
+    "log_vaccine": {
+      "name": "Log vaccine",
+      "description": "Logs a vaccine given. A vaccine the account's list doesn't have yet is added to it first.",
+      "fields": {
+        "device_id": {
+          "name": "Baby",
+          "description": "The baby's device."
+        },
+        "vaccine": {
+          "name": "Vaccine",
+          "description": "The vaccine's name, matched ignoring case, or its ID."
+        },
+        "time": {
+          "name": "Time",
+          "description": "When it was given. Defaults to now. A time without an offset is read in Home Assistant's time zone."
+        },
+        "note": {
+          "name": "Note",
+          "description": "An optional note to save with it."
+        },
+        "object_id": {
+          "name": "Record ID",
+          "description": "A UUID you choose. Reuse the same one to retry safely: if a write with this ID already landed, nothing is added again. Leave it empty for a new record each time."
         }
       }
     },
     "log_joy": {
-      "name": "Log Joy",
-      "description": "Logs a joy to Baby Tracker, optionally with a photo that then shows on the phone app.",
+      "name": "Log joy",
+      "description": "Adds a joy: a moment worth keeping, told in its note.",
       "fields": {
-        "baby_name": {
-          "name": "Baby Name",
-          "description": "Name of the baby (required when you have more than one baby)."
-        },
         "device_id": {
           "name": "Baby",
-          "description": "The baby's Baby Tracker device (instead of Baby Name)."
+          "description": "The baby's device."
         },
         "note": {
           "name": "Note",
-          "description": "What happened (for example \"First smile\")."
+          "description": "What happened."
         },
         "time": {
           "name": "Time",
-          "description": "When it happened (defaults to now)."
+          "description": "When it happened. Defaults to now. A time without an offset is read in Home Assistant's time zone."
         },
-        "photo": {
-          "name": "Photo File",
-          "description": "A picture file to attach. It must be in the baby_tracker folder of your configuration folder, or in www or media (those two also need to be allowed paths)."
-        },
-        "image_entity": {
-          "name": "Image Entity",
-          "description": "Attach the current picture of an image entity instead of a file."
-        },
-        "camera_entity": {
-          "name": "Camera",
-          "description": "Attach a snapshot of a camera instead of a file."
+        "object_id": {
+          "name": "Record ID",
+          "description": "A UUID you choose. Reuse the same one to retry safely: if a write with this ID already landed, nothing is added again. Leave it empty for a new record each time."
         }
       }
     },
-    "attach_photo": {
-      "name": "Attach Photo",
-      "description": "Adds a photo to an entry that is already logged (a diaper, a joy, a bath...), so it shows on every device.",
+    "add_medicine": {
+      "name": "Add medicine",
+      "description": "Adds a medicine to the account's list, so Log medicine and the medicine select can give it.",
       "fields": {
-        "baby_name": {
-          "name": "Baby Name",
-          "description": "Name of the baby (not needed; the entry is found by its type and ID)."
+        "config_entry_id": {
+          "name": "Account",
+          "description": "The Baby Tracker account."
         },
-        "device_id": {
-          "name": "Baby",
-          "description": "The baby's Baby Tracker device (not needed)."
+        "name": {
+          "name": "Name",
+          "description": "The medicine's name. One already on the list, ignoring case, is refused."
         },
-        "object_type": {
-          "name": "Entry Type",
-          "description": "The kind of entry, as the Recent Entries sensor lists it."
+        "unit": {
+          "name": "Unit",
+          "description": "What a dose is measured in, as free text such as ml or Drops."
+        },
+        "dose": {
+          "name": "Usual dose",
+          "description": "How much one dose is, in the unit."
+        },
+        "interval_hours": {
+          "name": "Hours between doses",
+          "description": "How long to wait between doses, in whole hours."
+        },
+        "prescription": {
+          "name": "Prescription",
+          "description": "Whether it's a prescription medicine."
+        }
+      }
+    },
+    "add_food": {
+      "name": "Add food",
+      "description": "Adds a food to the account's list. Log solid food adds a new food by itself, so this is only needed to list one ahead of time.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Account",
+          "description": "The Baby Tracker account."
+        },
+        "name": {
+          "name": "Name",
+          "description": "The food's name. One already on the list, ignoring case, is refused."
+        }
+      }
+    },
+    "delete_record": {
+      "name": "Delete record",
+      "description": "Deletes any record by its ID, whichever device made it, as the apps can. Undo only deletes Home Assistant's own records.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Account",
+          "description": "The Baby Tracker account."
         },
         "object_id": {
-          "name": "Entry ID",
-          "description": "The entry's ID, from the Recent Entries sensor."
-        },
-        "photo": {
-          "name": "Photo File",
-          "description": "A picture file to attach. It must be in the baby_tracker folder of your configuration folder, or in www or media (those two also need to be allowed paths)."
-        },
-        "image_entity": {
-          "name": "Image Entity",
-          "description": "Attach the current picture of an image entity instead of a file."
-        },
-        "camera_entity": {
-          "name": "Camera",
-          "description": "Attach a snapshot of a camera instead of a file."
+          "name": "Record ID",
+          "description": "The ID of the record to delete, as a sensor's record_id attribute shows it."
         }
       }
     },
     "list_babies": {
-      "name": "List Babies",
-      "description": "Lists the babies in Baby Tracker, with their names and IDs."
+      "name": "List babies",
+      "description": "Returns each baby's name, ID and device ID, for scripts and templates.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Account",
+          "description": "Only this account's babies. Defaults to every account."
+        }
+      }
     },
     "sync": {
-      "name": "Sync",
-      "description": "Syncs data with the Baby Tracker server."
+      "name": "Sync now",
+      "description": "Syncs the account now instead of waiting for the next poll.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Account",
+          "description": "The Baby Tracker account."
+        }
+      }
     },
     "force_resync": {
-      "name": "Force Resync",
-      "description": "Deletes the local copy of the data and downloads everything from the Baby Tracker server again. Use it when the sync group was reset in the app. Records that were never uploaded are uploaded first; if that fails, nothing is deleted."
-    },
-    "add_4oz_bottle": {
-      "name": "Add 4oz Bottle",
-      "description": "Adds a 4 oz (120 ml) bottle feeding, in the unit set for the integration.",
+      "name": "Force resync",
+      "description": "Throws away Home Assistant's saved copy of the account and loads it again from the service. Home Assistant keeps its own device, so its records stay its own.",
       "fields": {
-        "baby_name": {
-          "name": "Baby Name",
-          "description": "Name of the baby (required when you have more than one baby)."
-        },
-        "device_id": {
-          "name": "Baby",
-          "description": "The baby's Baby Tracker device (instead of Baby Name)."
-        },
-        "note": {
-          "name": "Note",
-          "description": "Optional note for this record."
-        },
-        "time": {
-          "name": "Time",
-          "description": "When it happened (defaults to now)."
-        }
-      }
-    },
-    "add_6oz_bottle": {
-      "name": "Add 6oz Bottle",
-      "description": "Adds a 6 oz (180 ml) bottle feeding, in the unit set for the integration.",
-      "fields": {
-        "baby_name": {
-          "name": "Baby Name",
-          "description": "Name of the baby (required when you have more than one baby)."
-        },
-        "device_id": {
-          "name": "Baby",
-          "description": "The baby's Baby Tracker device (instead of Baby Name)."
-        },
-        "note": {
-          "name": "Note",
-          "description": "Optional note for this record."
-        },
-        "time": {
-          "name": "Time",
-          "description": "When it happened (defaults to now)."
-        }
-      }
-    },
-    "add_8oz_bottle": {
-      "name": "Add 8oz Bottle",
-      "description": "Adds an 8 oz (240 ml) bottle feeding, in the unit set for the integration.",
-      "fields": {
-        "baby_name": {
-          "name": "Baby Name",
-          "description": "Name of the baby (required when you have more than one baby)."
-        },
-        "device_id": {
-          "name": "Baby",
-          "description": "The baby's Baby Tracker device (instead of Baby Name)."
-        },
-        "note": {
-          "name": "Note",
-          "description": "Optional note for this record."
-        },
-        "time": {
-          "name": "Time",
-          "description": "When it happened (defaults to now)."
-        }
-      }
-    },
-    "add_small_bottle": {
-      "name": "Add Small Bottle (2oz)",
-      "description": "Adds a 2 oz (60 ml) bottle feeding, in the unit set for the integration.",
-      "fields": {
-        "baby_name": {
-          "name": "Baby Name",
-          "description": "Name of the baby (required when you have more than one baby)."
-        },
-        "device_id": {
-          "name": "Baby",
-          "description": "The baby's Baby Tracker device (instead of Baby Name)."
-        },
-        "note": {
-          "name": "Note",
-          "description": "Optional note for this record."
-        },
-        "time": {
-          "name": "Time",
-          "description": "When it happened (defaults to now)."
-        }
-      }
-    },
-    "add_medium_bottle": {
-      "name": "Add Medium Bottle (4oz)",
-      "description": "Adds a 4 oz (120 ml) bottle feeding, in the unit set for the integration.",
-      "fields": {
-        "baby_name": {
-          "name": "Baby Name",
-          "description": "Name of the baby (required when you have more than one baby)."
-        },
-        "device_id": {
-          "name": "Baby",
-          "description": "The baby's Baby Tracker device (instead of Baby Name)."
-        },
-        "note": {
-          "name": "Note",
-          "description": "Optional note for this record."
-        },
-        "time": {
-          "name": "Time",
-          "description": "When it happened (defaults to now)."
-        }
-      }
-    },
-    "add_large_bottle": {
-      "name": "Add Large Bottle (6oz)",
-      "description": "Adds a 6 oz (180 ml) bottle feeding, in the unit set for the integration.",
-      "fields": {
-        "baby_name": {
-          "name": "Baby Name",
-          "description": "Name of the baby (required when you have more than one baby)."
-        },
-        "device_id": {
-          "name": "Baby",
-          "description": "The baby's Baby Tracker device (instead of Baby Name)."
-        },
-        "note": {
-          "name": "Note",
-          "description": "Optional note for this record."
-        },
-        "time": {
-          "name": "Time",
-          "description": "When it happened (defaults to now)."
-        }
-      }
-    },
-    "add_xlarge_bottle": {
-      "name": "Add Extra Large Bottle (8oz)",
-      "description": "Adds an 8 oz (240 ml) bottle feeding, in the unit set for the integration.",
-      "fields": {
-        "baby_name": {
-          "name": "Baby Name",
-          "description": "Name of the baby (required when you have more than one baby)."
-        },
-        "device_id": {
-          "name": "Baby",
-          "description": "The baby's Baby Tracker device (instead of Baby Name)."
-        },
-        "note": {
-          "name": "Note",
-          "description": "Optional note for this record."
-        },
-        "time": {
-          "name": "Time",
-          "description": "When it happened (defaults to now)."
+        "config_entry_id": {
+          "name": "Account",
+          "description": "The Baby Tracker account."
         }
       }
     },
     "dismiss_alert": {
-      "name": "Dismiss Alert",
-      "description": "Dismisses a health alert until its condition clears and comes back.",
+      "name": "Dismiss alert",
+      "description": "Turns alerts off until their condition clears. The next time it happens, the alert turns on again.",
       "fields": {
         "entity_id": {
-          "name": "Entity ID",
-          "description": "The alert to dismiss (for example binary_sensor.ava_feeding_overdue)."
-        },
-        "baby_name": {
-          "name": "Baby Name",
-          "description": "Name of the baby to dismiss alerts for."
-        },
-        "alert_type": {
-          "name": "Alert Type",
-          "description": "Type of alert to dismiss."
+          "name": "Alerts",
+          "description": "The alert binary sensors to dismiss."
         }
       }
     },
     "dismiss_all_alerts": {
-      "name": "Dismiss All Alerts",
-      "description": "Dismisses all active health alerts, optionally only a baby's.",
+      "name": "Dismiss all alerts",
+      "description": "Turns every alert that's on off until its condition clears.",
       "fields": {
-        "baby_name": {
-          "name": "Baby Name",
-          "description": "Name of the baby to dismiss alerts for (leave empty for all babies)."
+        "device_id": {
+          "name": "Baby",
+          "description": "Only this baby's alerts. Defaults to every baby."
         }
       }
     }
   },
   "selector": {
+    "diaper_type": {
+      "options": {
+        "wet": "Wet",
+        "dirty": "Dirty",
+        "mixed": "Mixed"
+      }
+    },
+    "bottle_type": {
+      "options": {
+        "formula": "Formula",
+        "pumped": "Pumped milk"
+      }
+    },
+    "bottle_kind": {
+      "options": {
+        "formula": "Formula",
+        "pumped": "Pumped milk"
+      }
+    },
+    "finish_side": {
+      "options": {
+        "left": "Left",
+        "right": "Right"
+      }
+    },
     "tracked_activities": {
       "options": {
         "auto": "Auto (the activities logged in the last 14 days)",
@@ -1348,6 +1301,210 @@
         "medicine": "Medicine",
         "growth": "Growth",
         "temperature": "Temperature"
+      }
+    }
+  },
+  "exceptions": {
+    "baby_not_found": {
+      "message": "That isn't a Baby Tracker baby. Pick a baby's device."
+    },
+    "nothing_to_undo": {
+      "message": "Home Assistant hasn't created any record to undo."
+    },
+    "not_own_record": {
+      "message": "Home Assistant didn't create that record, so it can't delete it. Delete it in the Baby Tracker app instead."
+    },
+    "record_not_found": {
+      "message": "That record is already deleted."
+    },
+    "write_outcome_unknown": {
+      "message": "The last entry is still being confirmed. Try again in a minute."
+    },
+    "own_log_gap": {
+      "message": "Home Assistant's own log in this account has entries it can't read back, so it won't write. See the repair in Settings."
+    },
+    "auth_failed": {
+      "message": "The service rejected the sign-in. Sign in again from the integration's settings."
+    },
+    "sync_failed": {
+      "message": "Couldn't sync with the service before writing: {error}"
+    },
+    "sync_failed_update": {
+      "message": "Couldn't sync with the service: {error}"
+    },
+    "write_failed": {
+      "message": "Couldn't save to Baby Tracker: {error}"
+    },
+    "object_id_in_use": {
+      "message": "That record ID already belongs to a different record. Use a new ID."
+    },
+    "record_not_for_baby": {
+      "message": "That record belongs to a different baby."
+    },
+    "invalid_amount": {
+      "message": "The amount must be a number more than zero."
+    },
+    "invalid_unit": {
+      "message": "The unit must be fl. oz. or mL."
+    },
+    "invalid_bottle_kind": {
+      "message": "A bottle is either formula or pumped milk."
+    },
+    "invalid_finish_side": {
+      "message": "The side must be left or right."
+    },
+    "end_before_start": {
+      "message": "The end time must be after the start time."
+    },
+    "no_duration": {
+      "message": "Give at least one minute on the left or right side."
+    },
+    "no_amount": {
+      "message": "Give the amount for at least one side."
+    },
+    "minutes_too_long": {
+      "message": "Nursing and pump minutes can be at most 240 per side."
+    },
+    "sleep_too_long": {
+      "message": "A sleep can be at most 24 hours long."
+    },
+    "amount_too_small": {
+      "message": "That amount rounds to zero. Amounts are saved to two decimals."
+    },
+    "no_running_sleep": {
+      "message": "No sleep is running for that baby."
+    },
+    "sleep_already_running": {
+      "message": "A sleep is already running for that baby. Stop it first."
+    },
+    "sleep_start_out_of_range": {
+      "message": "A sleep can't start in the future or more than 24 hours ago."
+    },
+    "invalid_selection_name": {
+      "message": "Give the name or the ID of an entry."
+    },
+    "ambiguous_selection": {
+      "message": "More than one {medicine} is on the account. Use the ID of the one you mean: {ids}"
+    },
+    "no_usual_dose": {
+      "message": "This medicine has no usual dose, so give an amount."
+    },
+    "entry_in_use": {
+      "message": "That entry can't be deleted while records still use it."
+    },
+    "not_a_sleep": {
+      "message": "That record isn't a sleep, so it has no timer to stop."
+    },
+    "no_nursing_timer": {
+      "message": "No nursing timer is running for that baby."
+    },
+    "nursing_not_saved": {
+      "message": "The nursing timer changed, but it couldn't be saved, so it won't survive a restart. Check the logs."
+    },
+    "pump_already_running": {
+      "message": "The pump timer is already running. Stop it first."
+    },
+    "no_pump_timer": {
+      "message": "The pump timer isn't running."
+    },
+    "pump_not_saved": {
+      "message": "The pump timer changed, but it couldn't be saved, so it won't survive a restart. Check the logs."
+    },
+    "amount_with_sides": {
+      "message": "Give the total amount or the amount for each side, not both."
+    },
+    "minutes_with_sides": {
+      "message": "Give the minutes or the minutes for each side, not both."
+    },
+    "unknown_medicine": {
+      "message": "Medicine {medicine} isn't one the account has used or added in the app. Check the name as the app shows it."
+    },
+    "account_changed": {
+      "message": "The account's sync group changed, so Baby Tracker stopped syncing. Open the repair in Settings to start over from the new group."
+    },
+    "unknown_activity": {
+      "message": "Activity {activity} isn't a type the account has. Add the type in the Baby Tracker app first, then use its name as the app shows it."
+    },
+    "temperature_out_of_range": {
+      "message": "A temperature in {unit} must be from {low} to {high}. Check the number and the unit: a reading in °C given as °F is refused, and the other way around."
+    },
+    "invalid_temperature_unit": {
+      "message": "The unit must be °F or °C."
+    },
+    "invalid_food_name": {
+      "message": "Give the food's name, at most 50 characters, or its ID."
+    },
+    "invalid_food_unit": {
+      "message": "Give a unit for the amount, such as serving."
+    },
+    "no_medicine": {
+      "message": "This account has no medicines to choose from. Add one in the Baby Tracker app."
+    },
+    "no_growth": {
+      "message": "Give a weight, a length or a head circumference."
+    },
+    "invalid_growth": {
+      "message": "That growth measurement can't be logged: {error}."
+    },
+    "invalid_entry": {
+      "message": "That can't be logged: {error}."
+    },
+    "empty_joy": {
+      "message": "A joy needs a note that says what happened."
+    },
+    "already_listed": {
+      "message": "{name} is already on the account's list."
+    },
+    "not_an_alert": {
+      "message": "That entity isn't a Baby Tracker alert."
+    }
+  },
+  "issues": {
+    "own_log_gap": {
+      "title": "Baby Tracker can't write for {account}",
+      "description": "For more than an hour, every attempt to write to {account} has failed. The service says Home Assistant's own log for this account is longer than what Home Assistant can read back, so writing is paused to avoid skipping or overwriting entries.\n\nTo fix it:\n\n1. Go to Settings, then Devices & services, and open Baby Tracker (Nighp).\n2. Open the menu next to {account} and choose Delete, then confirm.\n3. Add Baby Tracker (Nighp) again with the same email and password.\n\nAdding it again reloads the account's history, and Home Assistant appears as a new device in the Baby Tracker app. The old Home Assistant device stays in the app's device list."
+    },
+    "nursing_timer_long": {
+      "title": "The nursing timer for {baby} has run for over an hour",
+      "description": "Home Assistant's nursing timer for {baby} has been running for more than an hour. The Baby Tracker app doesn't show a running nursing timer, so nothing else will end it.\n\nTo fix it, either:\n\n1. Stop the timer (turn off the Nursing switch that is on, or call the Stop nursing action) to save one nursing record. A side is saved as at most 240 minutes.\n2. Discard the timer with the Discard nursing button or action to throw it away without saving anything.\n\nThis notice goes away when the timer stops or is discarded."
+    },
+    "deprecated_action_field": {
+      "title": "An automation uses an old field of {action}",
+      "description": "Something called the Baby Tracker action {action} with the field {field}, which is deprecated and will stop working in a later release. To fix it:\n\n1. Find the automation, script, or dashboard button that calls {action}.\n2. Replace {field} with {replacement}, and pick the same baby or account.\n3. Save it, then run it again.\n\nThis notice goes away on its own after the next restart, unless something still uses the old field."
+    },
+    "pump_timer_long": {
+      "title": "The pump timer has run for over an hour",
+      "description": "Home Assistant's pump timer has been running for more than an hour. The Baby Tracker app doesn't show a running pump, so nothing else will end it.\n\nTo fix it, turn off the Pump timer switch, or call the Stop pump action, to save the session. A session is saved as at most 240 minutes. If the session wasn't real, use the Undo action to delete the record Home Assistant just saved.\n\nThis notice goes away when the timer stops."
+    },
+    "sync_group_changed": {
+      "title": "The sync group changed for {account}",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Start over from the new sync group?",
+            "description": "Sync was reset in the Baby Tracker app for {account}, so the account now uses a different sync group. Baby Tracker stopped syncing so nothing from the old group is mixed in.\n\nFixing it deletes the sync data saved in Home Assistant and joins the new group as a new device, as the app does, loading it from the start. Nothing is lost from the account: the records stay in the Baby Tracker app. Select Submit to continue."
+          }
+        },
+        "abort": {
+          "reload_failed": "The account couldn't load yet. The saved sync data is cleared, and this repair goes away once syncing works. If it doesn't, fix the repair again."
+        }
+      }
+    },
+    "custom_sentences": {
+      "title": "Install the Baby Tracker voice commands",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Install the Baby Tracker voice commands",
+            "description": "Home Assistant only reads Assist sentences from {folder}. Select Submit to write the Baby Tracker sentence file there, with your babies' names filled in, so you can say things like \"{baby} had a wet diaper\" or \"when did {baby} last eat\". An existing baby_tracker.yaml in that folder is replaced.\n\nThe conversation agent is asked to reload the sentences. If a command isn't recognized straight away, restart Home Assistant."
+          }
+        },
+        "error": {
+          "write_failed": "The sentence file couldn't be written. Check the Home Assistant log, and that the configuration folder is writable."
+        },
+        "abort": {
+          "no_entry": "No Baby Tracker account is set up."
+        }
       }
     }
   }

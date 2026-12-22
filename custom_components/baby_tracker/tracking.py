@@ -1,78 +1,57 @@
-"""Which activities each baby is still logged for, so the rest can go quiet."""
-from datetime import UTC, datetime, timedelta
+"""Fork: which activities each baby is still logged for, so alerts about the rest stay quiet.
 
-from homeassistant.util import dt as dt_util
+As in Baby Tracker 1.x: a group is tracked when its newest record is from the last two weeks, a
+baby younger than that tracks everything, and the options can set a baby's groups by hand.
+"""
 
-from .const import CONF_TRACKING, TRACKING_AUTO, TRACKING_GROUPS, TRACKING_WINDOW_DAYS
+from __future__ import annotations
 
-# Where each group's newest record sits in a baby's data (the first listed that has a time wins)
-GROUP_RECORDS = {
-    "feeds": ("last_feeding", "last_feed_time", "last_nursing"),
-    "diapers": ("last_diaper",),
-    "sleep": ("last_sleep",),
-    "pumping": ("last_pump",),
-    "medicine": ("last_medicine",),
-    "growth": ("last_growth",),
-    "temperature": ("last_temperature",),
-}
+from collections.abc import Mapping
+from datetime import datetime, timedelta
+from typing import Any
 
+from pybabytracker import Record
 
-def _moment(value):
-    """An aware datetime from a client time string (taken as UTC when it has no zone), else None."""
-    if not value:
-        return None
-    try:
-        moment = datetime.strptime(value, "%Y-%m-%d %H:%M:%S %z")
-    except (TypeError, ValueError):
-        moment = dt_util.parse_datetime(str(value))
-    if moment is None:
-        return None
-    return moment if moment.tzinfo else moment.replace(tzinfo=UTC)
+from .coordinator import BabyData
+from .extras import BabyExtras, age_days
+from .fork_options import TRACKING_GROUPS, manual_tracking
+
+TRACKING_WINDOW = timedelta(days=14)
 
 
-def detect_tracking(baby, data, now):
-    """
-    {group: bool} from the baby's records: a group is tracked when its newest record is within
-    TRACKING_WINDOW_DAYS. A baby younger than that tracks everything (nothing logged yet is not
-    "stopped"). An older baby with nothing ever logged in a group is not tracking it.
-    """
-    window = timedelta(days=TRACKING_WINDOW_DAYS)
-    born = _moment(getattr(baby, "dob", None))
-    if born is not None and now - born < window:
-        return dict.fromkeys(TRACKING_GROUPS, True)
-    tracking = {}
-    for group, keys in GROUP_RECORDS.items():
-        tracked = False
-        for key in keys:
-            record = data.get(key) or {}
-            if group == "sleep" and record.get("is_sleeping"):
-                tracked = True
-            moment = _moment(record.get("time"))
-            if moment is not None and now - moment <= window:
-                tracked = True
-        tracking[group] = tracked
-    return tracking
+def _recent(records: tuple[Record | None, ...], now: datetime) -> bool:
+    return any(
+        record is not None and record.time is not None and now - record.time <= TRACKING_WINDOW
+        for record in records
+    )
 
 
-def resolve_tracking(options, baby, data, now):
-    """(tracking dict, mode) for one baby: the override from the options flow, else detection."""
-    setting = (options.get(CONF_TRACKING) or {}).get(baby.object_id, TRACKING_AUTO)
-    if isinstance(setting, (list, tuple)):
-        return {group: group in setting for group in TRACKING_GROUPS}, "manual"
-    return detect_tracking(baby, data, now), "auto"
+def detect_tracking(baby: BabyData, extras: BabyExtras | None, now: datetime) -> frozenset[str]:
+    """Return the groups a baby's own records show are being logged."""
+    days = age_days(extras.baby if extras is not None else None, now.date())
+    if days is not None and days < TRACKING_WINDOW.days:
+        return frozenset(TRACKING_GROUPS)
+    newest: dict[str, tuple[Record | None, ...]] = {
+        "feeds": (baby.feed, baby.last_nursing),
+        "diapers": (baby.diaper,),
+        "sleep": (baby.sleep,),
+        "medicine": (baby.medicine,),
+        "growth": (baby.weight, baby.length, baby.head),
+        "temperature": (baby.temperature,),
+    }
+    tracked = {group for group, records in newest.items() if _recent(records, now)}
+    if baby.running_sleep is not None:
+        tracked.add("sleep")
+    # A pump belongs to the account, so no baby's records say whether pumping is logged.
+    tracked.add("pumping")
+    return frozenset(tracked)
 
 
-def is_tracked(baby_data, group):
-    """Whether a baby's group is tracked (True when the data carries no verdict)."""
-    return ((baby_data or {}).get("tracking") or {}).get(group, True)
-
-
-GROUP_PHRASES = {
-    "feeds": "Feeds", "diapers": "Diapers", "sleep": "Naps", "pumping": "Pumping sessions",
-    "medicine": "Medicines", "growth": "Measurements", "temperature": "Temperatures",
-}
-
-
-def not_tracked_phrase(group, baby_name):
-    """What Assist says when asked about something that is not being logged for the baby."""
-    return f"{GROUP_PHRASES.get(group, group.capitalize())} aren't being tracked for {baby_name}"
+def tracked_groups(
+    options: Mapping[str, Any], baby: BabyData, extras: BabyExtras | None, now: datetime
+) -> tuple[frozenset[str], str]:
+    """Return a baby's tracked groups and how they were chosen ("manual" or "auto")."""
+    manual = manual_tracking(options, baby.baby_id)
+    if manual is not None:
+        return manual, "manual"
+    return detect_tracking(baby, extras, now), "auto"

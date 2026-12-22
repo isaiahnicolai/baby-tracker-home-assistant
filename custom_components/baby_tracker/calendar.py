@@ -1,65 +1,84 @@
-"""Calendar platform for Baby Tracker: what happened for each baby, as calendar events."""
+"""Fork: what happened for each baby, as a calendar, as Baby Tracker 1.x showed it."""
+
+from __future__ import annotations
+
 from datetime import datetime
+from typing import override
 
-from homeassistant.components.calendar import CalendarEntity, CalendarEvent
-from homeassistant.config_entries import ConfigEntry
+from homeassistant.components.calendar import (
+    CalendarEntity,
+    CalendarEntityDescription,
+    CalendarEvent,
+)
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.entity_platform import AddEntitiesCallback
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.util import dt as dt_util
 
-from .const import DOMAIN
-from .entity import baby_device_info, baby_unique_id
+from .activity_log import LogEvent, events_between, log_event
+from .coordinator import BabyTrackerConfigEntry, BabyTrackerCoordinator
+from .entity import BabyTrackerBabyEntity
+from .fork_platform import add_per_baby
 
 PARALLEL_UPDATES = 0
+
+CALENDAR = CalendarEntityDescription(key="activity_calendar", translation_key="activity_calendar")
 
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    entry: ConfigEntry,
-    async_add_entities: AddEntitiesCallback,
+    entry: BabyTrackerConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Set up a calendar for each baby."""
-    coordinator = hass.data[DOMAIN][entry.entry_id]
-    async_add_entities(BabyTrackerCalendar(coordinator, baby.name) for baby in coordinator.data.get("babies") or [])
-
-
-def _calendar_event(event) -> CalendarEvent:
-    return CalendarEvent(
-        start=event["start"],
-        end=event["end"],
-        summary=event["summary"],
-        description=event.get("description") or None,
+    """Add a calendar for every baby, and for babies that appear in later syncs."""
+    coordinator = entry.runtime_data
+    add_per_baby(
+        entry, async_add_entities, lambda baby_id: [BabyTrackerCalendar(coordinator, baby_id)]
     )
 
 
-class BabyTrackerCalendar(CoordinatorEntity, CalendarEntity):
-    """
-    A baby's feeds, sleeps, baths, doctor visits and medicines. A sleep lasts
-    as long as it did; everything else is a 15-minute event. The calendar's
-    current event is the most recent thing that happened.
+def _calendar_event(event: LogEvent) -> CalendarEvent:
+    return CalendarEvent(
+        start=dt_util.as_local(event.start),
+        end=dt_util.as_local(event.end),
+        summary=event.summary,
+        description=event.description,
+        uid=event.record_id,
+    )
+
+
+class BabyTrackerCalendar(BabyTrackerBabyEntity, CalendarEntity):
+    """A baby's feeds, sleeps, baths, doctor visits and medicines.
+
+    A sleep lasts as long as it did; everything else is a 15-minute event. The calendar's current
+    event is the newest of them, so its state is on for the 15 minutes after a feed and while a
+    sleep runs.
     """
 
-    _attr_has_entity_name = True
-    _attr_translation_key = "activity_calendar"
-
-    def __init__(self, coordinator, baby_name):
-        super().__init__(coordinator)
-        self._baby_name = baby_name
-        self._attr_unique_id = baby_unique_id(coordinator, baby_name, "activity_calendar")
-        self._attr_device_info = baby_device_info(coordinator, baby_name)
+    def __init__(self, coordinator: BabyTrackerCoordinator, baby_id: str) -> None:
+        """Set up the calendar for one baby."""
+        super().__init__(coordinator, CALENDAR, baby_id)
 
     @property
+    @override
     def event(self) -> CalendarEvent | None:
-        """The most recent event, from the last refresh."""
-        baby_data = ((self.coordinator.data or {}).get("baby_data") or {}).get(self._baby_name) or {}
-        latest = baby_data.get("last_event")
-        return _calendar_event(latest) if latest else None
+        """Return the newest event, from the last refresh."""
+        extras = self.coordinator.data.extras.get(self._baby_id)
+        record = extras.last_event if extras is not None else None
+        event = log_event(record, dt_util.utcnow()) if record is not None else None
+        return _calendar_event(event) if event is not None else None
 
+    @override
     async def async_get_events(
         self, hass: HomeAssistant, start_date: datetime, end_date: datetime
     ) -> list[CalendarEvent]:
-        """Events between two times, read from the local database."""
-        baby_id = self.coordinator.baby_id_for(self._baby_name)
-        events = await hass.async_add_executor_job(
-            self.coordinator.baby_tracker.get_events_between, baby_id, start_date, end_date)
-        return [_calendar_event(event) for event in events]
+        """Return the baby's events between two times, from the records held in memory."""
+        return [
+            _calendar_event(event)
+            for event in events_between(
+                self.coordinator.engine.records.values(),
+                self._baby_id,
+                start_date,
+                end_date,
+                dt_util.utcnow(),
+            )
+        ]

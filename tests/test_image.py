@@ -1,0 +1,478 @@
+"""Core PR 23: each baby's photo, as an image entity."""
+
+import asyncio
+import logging
+from datetime import timedelta
+from typing import Any
+
+import pytest
+from freezegun.api import FrozenDateTimeFactory
+from homeassistant.components.image import async_get_image
+from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.util import dt as dt_util
+from pybabytracker import BabyTrackerConnectionError, ProtocolError
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+from custom_components.baby_tracker.pictures import FAILED_RETRY, MISSING_RETRY, PictureCache
+
+from . import BABY_ONE, BABY_THREE, BABY_TWO, NOW, setup_integration, tick
+from .factories import DEVICE_A, at, baby_payload
+from .fake_server import FakeServer
+from .helpers import call, posted
+
+PHOTO = "image.baby_one_photo"
+JPEG = b"\xff\xd8\xffinvented photo"
+OTHER_JPEG = b"\xff\xd8\xffinvented other photo"
+
+
+@pytest.fixture(autouse=True)
+def _start_at_now(freezer: FrozenDateTimeFactory) -> None:
+    """Freeze the clock at NOW before anything is set up."""
+    freezer.move_to(NOW)
+
+
+def _with_photo(server: FakeServer, picture_name: Any, baby: dict[str, Any] = BABY_ONE) -> None:
+    """A baby's own record, now with a photo."""
+    server.add_payload(DEVICE_A, {**baby, "pictureName": picture_name})
+
+
+async def _setup(hass: HomeAssistant, entry: MockConfigEntry) -> MockConfigEntry:
+    await setup_integration(hass, entry)
+    return entry
+
+
+async def _image(hass: HomeAssistant, entity_id: str) -> bytes:
+    return (await async_get_image(hass, entity_id)).content
+
+
+async def _no_image(hass: HomeAssistant, entity_id: str) -> None:
+    with pytest.raises(HomeAssistantError):
+        await async_get_image(hass, entity_id)
+
+
+def _state(hass: HomeAssistant, entity_id: str) -> str:
+    state = hass.states.get(entity_id)
+    assert state is not None, f"{entity_id} does not exist"
+    return state.state
+
+
+async def test_a_babys_photo_is_downloaded_when_asked_for_and_then_kept(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry, server: FakeServer
+) -> None:
+    """Test setup downloads nothing: the first request for the image does, once."""
+    _with_photo(server, "PHOTO-1")
+    server.pictures["PHOTO-1.jpg"] = JPEG
+    await _setup(hass, mock_config_entry)
+
+    assert _state(hass, PHOTO) == NOW.isoformat()
+    assert server.picture_requests == []
+
+    assert await _image(hass, PHOTO) == JPEG
+    assert await _image(hass, PHOTO) == JPEG
+    await tick(hass)
+    assert await _image(hass, PHOTO) == JPEG
+    assert server.picture_requests == ["PHOTO-1.jpg"]
+
+
+async def test_a_baby_without_a_photo_has_an_unknown_image_and_nothing_is_asked_for(
+    hass: HomeAssistant, init_integration: MockConfigEntry, server: FakeServer
+) -> None:
+    for entity_id in (PHOTO, "image.baby_two_photo"):
+        assert _state(hass, entity_id) == "unknown"
+        await _no_image(hass, entity_id)
+    assert server.picture_requests == []
+
+
+async def test_a_new_photo_replaces_the_old_one(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    server: FakeServer,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    _with_photo(server, "PHOTO-1")
+    server.pictures |= {"PHOTO-1.jpg": JPEG, "PHOTO-2.jpg": OTHER_JPEG}
+    await _setup(hass, mock_config_entry)
+    assert await _image(hass, PHOTO) == JPEG
+
+    freezer.tick(timedelta(minutes=5))
+    _with_photo(server, "PHOTO-2")
+    await tick(hass)
+
+    assert _state(hass, PHOTO) == dt_util.utcnow().isoformat()
+    assert await _image(hass, PHOTO) == OTHER_JPEG
+    assert server.picture_requests == ["PHOTO-1.jpg", "PHOTO-2.jpg"]
+
+
+async def test_the_photo_is_not_asked_for_again_while_its_name_is_the_same(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    server: FakeServer,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    _with_photo(server, "PHOTO-1")
+    server.pictures["PHOTO-1.jpg"] = JPEG
+    await _setup(hass, mock_config_entry)
+    assert await _image(hass, PHOTO) == JPEG
+    shown = _state(hass, PHOTO)
+
+    freezer.tick(timedelta(hours=1))
+    server.add_record(DEVICE_A, "Diaper", "D0000000-0000-4000-8000-000000000001", when=at(5))
+    await tick(hass)
+
+    assert _state(hass, PHOTO) == shown
+    assert await _image(hass, PHOTO) == JPEG
+    assert server.picture_requests == ["PHOTO-1.jpg"]
+
+
+async def test_a_photo_removed_in_the_app_leaves_the_image_unknown(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry, server: FakeServer
+) -> None:
+    _with_photo(server, "PHOTO-1")
+    server.pictures["PHOTO-1.jpg"] = JPEG
+    await _setup(hass, mock_config_entry)
+    assert await _image(hass, PHOTO) == JPEG
+
+    _with_photo(server, None)
+    await tick(hass)
+
+    assert _state(hass, PHOTO) == "unknown"
+    await _no_image(hass, PHOTO)
+
+
+@pytest.mark.parametrize(
+    "name", ["", "   ", "a/b", "..", "a\\b", 5, True, ["x"], {"a": 1}, ".jpg"], ids=repr
+)
+async def test_a_photo_name_that_is_not_a_plain_file_name_is_never_requested(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry, server: FakeServer, name: Any
+) -> None:
+    _with_photo(server, name)
+    await _setup(hass, mock_config_entry)
+
+    assert _state(hass, PHOTO) == "unknown"
+    await _no_image(hass, PHOTO)
+    assert server.picture_requests == []
+
+
+async def test_a_picture_the_service_does_not_have_is_asked_for_again_hours_later(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    server: FakeServer,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test a missing file shows no image, and isn't asked for at every request."""
+    _with_photo(server, "PHOTO-1")
+    await _setup(hass, mock_config_entry)
+    await _no_image(hass, PHOTO)
+    await _no_image(hass, PHOTO)
+    assert server.picture_requests == ["PHOTO-1.jpg"]
+
+    server.pictures["PHOTO-1.jpg"] = JPEG
+    freezer.tick(MISSING_RETRY - timedelta(minutes=1))
+    await _no_image(hass, PHOTO)
+    assert server.picture_requests == ["PHOTO-1.jpg"]
+
+    freezer.tick(timedelta(minutes=2))
+    assert await _image(hass, PHOTO) == JPEG
+    assert server.picture_requests == ["PHOTO-1.jpg", "PHOTO-1.jpg"]
+
+
+async def test_a_failed_download_does_not_fail_the_sync_and_is_tried_again_after_a_delay(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    server: FakeServer,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    _with_photo(server, "PHOTO-1")
+    server.pictures["PHOTO-1.jpg"] = JPEG
+    server.picture_errors["PHOTO-1.jpg"] = BabyTrackerConnectionError("down")
+    await _setup(hass, mock_config_entry)
+
+    await _no_image(hass, PHOTO)
+    assert mock_config_entry.runtime_data.last_update_success
+    assert _state(hass, "sensor.baby_one_last_diaper") != "unavailable"
+
+    del server.picture_errors["PHOTO-1.jpg"]
+    freezer.tick(FAILED_RETRY - timedelta(minutes=1))
+    await _no_image(hass, PHOTO)
+    assert server.picture_requests == ["PHOTO-1.jpg"]
+
+    freezer.tick(timedelta(minutes=2))
+    assert await _image(hass, PHOTO) == JPEG
+    assert server.picture_requests == ["PHOTO-1.jpg", "PHOTO-1.jpg"]
+
+
+@pytest.mark.parametrize(
+    "error",
+    [BabyTrackerConnectionError("down"), ProtocolError("redirected"), ValueError("bad name")],
+    ids=["connection", "protocol", "value"],
+)
+async def test_a_failed_download_is_logged_once_at_warning(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    server: FakeServer,
+    freezer: FrozenDateTimeFactory,
+    caplog: pytest.LogCaptureFixture,
+    error: Exception,
+) -> None:
+    _with_photo(server, "PHOTO-1")
+    server.picture_errors["PHOTO-1.jpg"] = error
+    await _setup(hass, mock_config_entry)
+    caplog.set_level(logging.DEBUG)
+
+    for _ in range(3):
+        await _no_image(hass, PHOTO)
+        freezer.tick(FAILED_RETRY + timedelta(minutes=1))
+
+    assert len(server.picture_requests) == 3
+    warnings = [
+        record
+        for record in caplog.records
+        if record.levelno == logging.WARNING and "PHOTO-1" in record.getMessage()
+    ]
+    assert len(warnings) == 1
+    assert warnings[0].name.startswith("custom_components.baby_tracker")
+
+
+async def test_a_failure_after_a_success_is_logged_again_for_the_new_file(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    server: FakeServer,
+    freezer: FrozenDateTimeFactory,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    _with_photo(server, "PHOTO-1")
+    server.pictures["PHOTO-1.jpg"] = JPEG
+    server.picture_errors["PHOTO-1.jpg"] = BabyTrackerConnectionError("down")
+    await _setup(hass, mock_config_entry)
+    await _no_image(hass, PHOTO)
+
+    freezer.tick(FAILED_RETRY + timedelta(minutes=1))
+    del server.picture_errors["PHOTO-1.jpg"]
+    assert await _image(hass, PHOTO) == JPEG
+
+    _with_photo(server, "PHOTO-2")
+    server.picture_errors["PHOTO-2.jpg"] = BabyTrackerConnectionError("down again")
+    await tick(hass)
+    await _no_image(hass, PHOTO)
+
+    warnings = [
+        record.getMessage()
+        for record in caplog.records
+        if record.levelno == logging.WARNING and "PHOTO-" in record.getMessage()
+    ]
+    assert [("PHOTO-1" in message, "PHOTO-2" in message) for message in warnings] == [
+        (True, False),
+        (False, True),
+    ]
+
+
+async def test_a_download_that_hangs_blocks_neither_setup_a_sync_nor_a_write(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry, server: FakeServer
+) -> None:
+    _with_photo(server, "PHOTO-1")
+    server.pictures["PHOTO-1.jpg"] = JPEG
+    server.picture_gate = asyncio.Event()
+    await _setup(hass, mock_config_entry)
+
+    # The long timeout keeps the clock moves below from timing the request out. The task isn't
+    # one Home Assistant waits for, so settling the sync doesn't wait for the download.
+    download = asyncio.get_running_loop().create_task(async_get_image(hass, PHOTO, timeout=3600))
+    await asyncio.sleep(0)
+    await asyncio.sleep(0)
+    assert server.picture_requests == ["PHOTO-1.jpg"]
+    assert not download.done()
+
+    reads = server.device_list_calls
+    await tick(hass)
+    assert server.device_list_calls > reads
+    await call(hass, "log_diaper", type="wet")
+    assert len(posted(server)) == 1
+    assert not download.done()
+
+    server.picture_gate.set()
+    assert (await download).content == JPEG
+
+
+async def test_two_requests_for_one_file_download_it_once(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry, server: FakeServer
+) -> None:
+    _with_photo(server, "PHOTO-1")
+    server.pictures["PHOTO-1.jpg"] = JPEG
+    server.picture_gate = asyncio.Event()
+    await _setup(hass, mock_config_entry)
+
+    first = hass.async_create_task(async_get_image(hass, PHOTO))
+    second = hass.async_create_task(async_get_image(hass, PHOTO))
+    await asyncio.sleep(0)
+    server.picture_gate.set()
+
+    assert (await first).content == JPEG
+    assert (await second).content == JPEG
+    assert server.picture_requests == ["PHOTO-1.jpg"]
+
+
+async def test_the_image_is_served_through_its_access_token(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    server: FakeServer,
+    hass_client: Any,
+) -> None:
+    _with_photo(server, "PHOTO-1")
+    server.pictures["PHOTO-1.jpg"] = JPEG
+    await _setup(hass, mock_config_entry)
+    state = hass.states.get(PHOTO)
+    assert state is not None
+    url = state.attributes["entity_picture"]
+    assert url.startswith("/api/image_proxy/image.baby_one_photo?token=")
+
+    client = await hass_client()
+    response = await client.get(url)
+
+    assert response.status == 200
+    assert await response.read() == JPEG
+
+
+async def test_a_baby_added_later_gets_a_photo_image(
+    hass: HomeAssistant, init_integration: MockConfigEntry, server: FakeServer
+) -> None:
+    assert hass.states.get("image.baby_three_photo") is None
+
+    server.add_payload(DEVICE_A, {**BABY_THREE, "pictureName": "PHOTO-3"})
+    server.pictures["PHOTO-3.jpg"] = JPEG
+    await tick(hass)
+
+    assert await _image(hass, "image.baby_three_photo") == JPEG
+
+
+async def test_each_baby_shows_its_own_photo(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry, server: FakeServer
+) -> None:
+    _with_photo(server, "PHOTO-1")
+    _with_photo(server, "PHOTO-2", BABY_TWO)
+    server.pictures |= {"PHOTO-1.jpg": JPEG, "PHOTO-2.jpg": OTHER_JPEG}
+    await _setup(hass, mock_config_entry)
+
+    assert await _image(hass, PHOTO) == JPEG
+    assert await _image(hass, "image.baby_two_photo") == OTHER_JPEG
+
+
+async def test_downloaded_pictures_do_not_pile_up_in_memory(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry, server: FakeServer
+) -> None:
+    await _setup(hass, mock_config_entry)
+    cache = mock_config_entry.runtime_data.pictures
+    for number in range(30):
+        server.pictures[f"P-{number}.jpg"] = JPEG
+        assert await cache.async_get(f"P-{number}.jpg") == JPEG
+
+    assert len(cache.files) <= 8
+
+
+async def test_a_request_cancelled_mid_download_still_fills_the_cache(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry, server: FakeServer
+) -> None:
+    """Test a slow download isn't lost when the frontend gives up on the request."""
+    _with_photo(server, "PHOTO-1")
+    server.pictures["PHOTO-1.jpg"] = JPEG
+    server.picture_gate = asyncio.Event()
+    await _setup(hass, mock_config_entry)
+
+    request = asyncio.get_running_loop().create_task(async_get_image(hass, PHOTO, timeout=3600))
+    await asyncio.sleep(0)
+    await asyncio.sleep(0)
+    assert server.picture_requests == ["PHOTO-1.jpg"]
+    request.cancel()
+    # Home Assistant reports a cancelled request as an image error.
+    with pytest.raises(HomeAssistantError):
+        await request
+
+    server.picture_gate.set()
+    for _ in range(5):
+        await asyncio.sleep(0)
+
+    assert list(mock_config_entry.runtime_data.pictures.files) == ["PHOTO-1.jpg"]
+    assert await _image(hass, PHOTO) == JPEG
+    assert server.picture_requests == ["PHOTO-1.jpg"]
+
+
+async def test_the_downloads_still_running_stop_when_the_entry_unloads(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry, server: FakeServer
+) -> None:
+    _with_photo(server, "PHOTO-1")
+    server.pictures["PHOTO-1.jpg"] = JPEG
+    server.picture_gate = asyncio.Event()
+    await _setup(hass, mock_config_entry)
+    request = asyncio.get_running_loop().create_task(async_get_image(hass, PHOTO, timeout=3600))
+    await asyncio.sleep(0)
+    await asyncio.sleep(0)
+
+    cache = mock_config_entry.runtime_data.pictures
+    await hass.config_entries.async_unload(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
+
+    # Home Assistant reports a cancelled request as an image error.
+    async with asyncio.timeout(5):
+        with pytest.raises(HomeAssistantError):
+            await request
+    assert cache.files == {}
+    assert cache.downloads == {}
+
+
+async def test_the_cache_holds_a_file_for_each_baby(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry, server: FakeServer
+) -> None:
+    for number in range(4, 14):
+        server.add_payload(
+            DEVICE_A,
+            baby_payload(f"Baby {number}", f"{number:08d}-AAAA-4AAA-8AAA-{number:012d}"),
+        )
+    await _setup(hass, mock_config_entry)
+    cache = mock_config_entry.runtime_data.pictures
+    for number in range(50):
+        server.pictures[f"P-{number}.jpg"] = JPEG
+        await cache.async_get(f"P-{number}.jpg")
+
+    # Two babies from the fixtures and ten more: twelve babies. Fork: three files each (the photo,
+    # its landscape crop and the newest photo on a record).
+    assert len(cache.files) == 36
+
+
+async def test_a_finished_download_does_not_forget_a_newer_one_for_the_same_file() -> None:
+    started: list[asyncio.Future[bytes | None]] = []
+
+    def start(coro: Any, name: str) -> Any:
+        coro.close()
+        future: asyncio.Future[bytes | None] = asyncio.get_running_loop().create_future()
+        started.append(future)
+        return future
+
+    cache = PictureCache(None, start)  # type: ignore[arg-type]
+    first = asyncio.get_running_loop().create_task(cache.async_get("A.jpg"))
+    await asyncio.sleep(0)
+    older = cache.downloads["A.jpg"]
+    # A newer download for the file takes the older one's place.
+    newer = asyncio.get_running_loop().create_future()
+    cache.downloads["A.jpg"] = newer
+
+    older.set_result(None)
+    await asyncio.sleep(0)
+    await first
+
+    assert cache.downloads["A.jpg"] is newer
+
+
+async def test_the_cache_drops_the_oldest_files_when_a_baby_leaves(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry, server: FakeServer
+) -> None:
+    await _setup(hass, mock_config_entry)
+    cache = mock_config_entry.runtime_data.pictures
+    cache.set_babies(14)
+    for number in range(14):
+        server.pictures[f"P-{number}.jpg"] = JPEG
+        await cache.async_get(f"P-{number}.jpg")
+    assert len(cache.files) == 14
+
+    cache.set_babies(2)
+
+    assert list(cache.files) == [f"P-{number}.jpg" for number in range(6, 14)]

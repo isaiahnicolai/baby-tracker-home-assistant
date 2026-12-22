@@ -4,4 +4,3 @@ homeassistant==2026.10.4
 colorlog
 ruff
 -r requirements_test.txt
--e .

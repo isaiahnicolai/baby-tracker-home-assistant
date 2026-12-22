@@ -202,8 +202,6 @@ lists:
         out: "poopy"
       - in: "(mixed|wet and dirty|dirty and wet|wet and poopy|poopy and wet|both)"
         out: "mixed"
-      - in: "(dry|clean|empty)"
-        out: "dry"
   side:
     values:
       - in: "left"

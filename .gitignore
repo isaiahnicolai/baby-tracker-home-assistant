@@ -1,5 +1,13 @@
-# Byte-compiled / optimized / DLL files
+.env
 __pycache__/
+*.pyc
+.venv/
+.claude/
+.coverage
+htmlcov/
+
+# Local development (scripts/develop, docker compose)
+# Byte-compiled / optimized / DLL files
 *.py[cod]
 *$py.class
 
@@ -32,10 +40,8 @@ PIPFILE.lock
 *.spec
 
 # Unit test / coverage reports
-htmlcov/
 .tox/
 .nox/
-.coverage
 .coverage.*
 .cache
 nosetests.xml
@@ -46,7 +52,6 @@ coverage.xml
 .pytest_cache/
 
 # Environments
-.env
 .venv
 env/
 venv/

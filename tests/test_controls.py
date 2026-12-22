@@ -1,145 +1,217 @@
-"""Solids, activities, and the guarantees the Home Assistant controls rely on: no overlapping writes, patient database connections."""
-import sqlite3
-import threading
-import time
+"""Fork: the buttons, numbers and selects 1.x had (extra_button.py, controls.py)."""
 
-from helpers import AVA, TWIN
+from typing import Any
 
-BANANA = "FOOD-BANANA"
-TUMMY = "ACTIVITY-TUMMY"
+import pytest
+from freezegun.api import FrozenDateTimeFactory
+from homeassistant.config_entries import ConfigEntryState
+from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ServiceValidationError
+from pybabytracker import (
+    Formula,
+    Medication,
+    Nursing,
+    OtherActivity,
+    OtherActivityDescription,
+    Pumped,
+    Sleep,
+)
+from pytest_homeassistant_custom_component.common import MockConfigEntry
 
+from custom_components.baby_tracker.const import CONF_BOTTLE_SIZE
 
-def test_solids_are_logged_with_the_chosen_food(tracker, server, query, app_db):
-    conn = sqlite3.connect(app_db)
-    conn.execute("INSERT INTO OtherFeedSelection (ID, Name, IsBottle) VALUES (?, 'Banana', 0)", (BANANA,))
-    conn.commit()
-    conn.close()
+from . import NOW, setup_integration, tick
+from .factories import DEVICE_A, at
+from .fake_server import FakeServer
+from .helpers import posted, press
 
-    assert [(f["id"], f["name"]) for f in tracker.get_other_feed_selections()] == [(BANANA, "Banana")]
-
-    result = tracker.add_other_feed(AVA, None, BANANA, 2, "tbsp", True, "first taste")
-    assert result["status"] == "success"
-    record = server.uploads[-1]["record"]
-    assert record["BCObjectType"] == "OtherFeed"
-    assert record["baby"]["objectID"] == AVA and record["feedType"]["objectID"] == BANANA
-    assert query("SELECT BabyID, TypeID, Amount, IsEnglishScale, Unit, Note FROM OtherFeed") == [
-        (AVA, BANANA, 2.0, 1, "tbsp", "first taste")]
-
-    # Metric amounts are stored as such
-    tracker.add_other_feed(TWIN, None, BANANA, 30, "g", False)
-    assert query("SELECT IsEnglishScale, Unit FROM OtherFeed WHERE BabyID=?", (TWIN,)) == [(0, "g")]
-
-
-def test_solids_of_an_unknown_food_are_refused_not_invented(tracker, query):
-    result = tracker.add_other_feed(AVA, None, "FOOD-NOPE", 1, "tbsp", True)
-    assert result["status"] == "error"
-    assert query("SELECT COUNT(*) FROM OtherFeed") == [(0,)]
-
-
-def test_an_activity_reuses_the_accounts_description_of_that_name(tracker, server, query, app_db):
-    conn = sqlite3.connect(app_db)
-    conn.execute("INSERT INTO OtherActivityDesc (ID, Name, Description) VALUES (?, 'Tummy Time', '')", (TUMMY,))
-    conn.commit()
-    conn.close()
-
-    for _ in range(2):
-        assert tracker.add_activity(AVA, None, "tummy time", 15)["status"] == "success"
-    assert server.uploads[-1]["record"]["desc"]["objectID"] == TUMMY
-    assert query("SELECT DescID, Duration FROM OtherActivity") == [(TUMMY, 15), (TUMMY, 15)]
-    assert query("SELECT COUNT(*) FROM OtherActivityDesc") == [(1,)]
-
-    # A name the account hasn't used yet gets a description of its own
-    assert tracker.add_activity(AVA, None, "Reading", 5)["status"] == "success"
-    assert query("SELECT Name FROM OtherActivityDesc ORDER BY Name") == [("Reading",), ("Tummy Time",)]
+DROPS = {
+    "name": "Test Drops",
+    "BCObjectType": "MedicationSelection",
+    "unit": "ml",
+    "interval": 360,
+    "newFlage": "false",
+    "timestamp": "1970-01-01 00:00:00 +0000",
+    "amountPerTime": 5,
+    "objectID": "M0000000-0000-4000-8000-000000000001",
+}
+SYRUP = {
+    **DROPS,
+    "name": "Test Syrup",
+    "amountPerTime": 10,
+    "objectID": DROPS["objectID"][:-1] + "2",
+}
 
 
-def test_last_activity_is_the_latest_one(tracker):
-    assert tracker.get_last_activity(AVA) is None
-    tracker.add_activity(AVA, "2026-03-01 09:00:00 +0000", "Tummy Time", 10)
-    tracker.add_activity(AVA, "2026-03-01 10:00:00 +0000", "Reading", 5)
-    last = tracker.get_last_activity(AVA)
-    assert (last["activity_name"], last["duration"]) == ("Reading", 5)
-    assert tracker.get_last_activity(TWIN) is None
+@pytest.fixture(autouse=True)
+def _start_at_now(freezer: FrozenDateTimeFactory) -> None:
+    freezer.move_to(NOW)
 
 
-def test_a_sync_and_a_write_never_run_at_the_same_time(tracker):
-    active = []
-    overlaps = []
-
-    def watched(original):
-        def run(*args, **kwargs):
-            active.append(1)
-            if len(active) > 1:
-                overlaps.append(True)
-            time.sleep(0.15)  # long enough for the other thread to arrive
-            try:
-                return original(*args, **kwargs)
-            finally:
-                active.pop()
-        return run
-
-    tracker.api.sync_transactions = watched(tracker.api.sync_transactions)
-    tracker.api.post_diaper = watched(tracker.api.post_diaper)
-
-    sync = threading.Thread(target=tracker.sync)
-    write = threading.Thread(target=lambda: tracker.add_diaper(AVA, None, pee=True))
-    sync.start()
-    time.sleep(0.05)
-    write.start()
-    sync.join()
-    write.join()
-
-    assert not overlaps
-    assert tracker.pending_upload_count() == 0  # and both did their work
+def _records(server: FakeServer) -> list[Any]:
+    return [record for _, _, record in posted(server)]
 
 
-def test_connections_wait_for_a_lock_and_use_wal(app_db):
-    from babytracker_client import dbconn
-
-    first = dbconn.connect(app_db)
-    assert first.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
-    assert first.execute("PRAGMA busy_timeout").fetchone()[0] == dbconn.BUSY_TIMEOUT_SECONDS * 1000
-
-    # While one connection holds a write open, another waits for it instead of failing
-    first.execute("BEGIN IMMEDIATE")
-    first.execute("INSERT INTO OtherFeedSelection (ID, Name, IsBottle) VALUES ('FIRST', 'First', 0)")
-    errors = []
-
-    def second_write():
-        second = dbconn.connect(app_db)
-        try:
-            second.execute("INSERT INTO OtherFeedSelection (ID, Name, IsBottle) VALUES ('SECOND', 'Second', 0)")
-            second.commit()
-        except sqlite3.OperationalError as err:
-            errors.append(err)
-        finally:
-            second.close()
-
-    thread = threading.Thread(target=second_write)
-    thread.start()
-    time.sleep(0.3)
-    assert thread.is_alive()  # waiting, not failed
-    first.commit()
-    thread.join(timeout=5)
-    first.close()
-
-    assert not errors
-    check = sqlite3.connect(app_db)
-    assert check.execute("SELECT ID FROM OtherFeedSelection ORDER BY ID").fetchall() == [("FIRST",), ("SECOND",)]
-    check.close()
+def _state(hass: HomeAssistant, entity_id: str) -> str:
+    state = hass.states.get(entity_id)
+    assert state is not None, entity_id
+    return state.state
 
 
-def test_a_readers_view_is_not_blocked_by_a_writer(app_db):
-    from babytracker_client import dbconn
+async def _set(hass: HomeAssistant, domain: str, entity_id: str, **data: Any) -> None:
+    service = "set_value" if domain == "number" else "select_option"
+    await hass.services.async_call(domain, service, {"entity_id": entity_id, **data}, blocking=True)
 
-    writer = dbconn.connect(app_db)
-    writer.execute("BEGIN IMMEDIATE")
-    writer.execute("INSERT INTO OtherFeedSelection (ID, Name, IsBottle) VALUES ('PENDING', 'Pending', 0)")
 
-    reader = dbconn.connect(app_db)
-    started = time.monotonic()
-    assert reader.execute("SELECT COUNT(*) FROM Baby").fetchone()[0] == 2
-    assert time.monotonic() - started < 1  # WAL: no waiting on the writer
-    reader.close()
-    writer.rollback()
-    writer.close()
+async def test_start_and_end_sleep_buttons_run_a_sleep(
+    hass: HomeAssistant,
+    init_integration: MockConfigEntry,
+    server: FakeServer,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    await press(hass, "button.baby_one_start_sleep")
+    [start] = _records(server)
+    assert isinstance(start, Sleep)
+    assert start.is_running
+    assert _state(hass, "binary_sensor.baby_one_asleep") == "on"
+
+    freezer.tick(1800)
+    await press(hass, "button.baby_one_end_sleep")
+    assert _state(hass, "binary_sensor.baby_one_asleep") == "off"
+
+
+async def test_end_sleep_without_a_running_sleep_is_refused(
+    hass: HomeAssistant, init_integration: MockConfigEntry
+) -> None:
+    with pytest.raises(ServiceValidationError):
+        await press(hass, "button.baby_one_end_sleep")
+
+
+async def test_the_nursing_buttons_time_a_feed(
+    hass: HomeAssistant,
+    init_integration: MockConfigEntry,
+    server: FakeServer,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    await press(hass, "button.baby_one_start_nursing_left")
+    freezer.tick(600)
+    await press(hass, "button.baby_one_start_nursing_right")
+    freezer.tick(300)
+    await press(hass, "button.baby_one_end_nursing")
+
+    [record] = _records(server)
+    assert isinstance(record, Nursing)
+    assert _state(hass, "binary_sensor.baby_one_nursing") == "off"
+
+
+async def test_bottle_size_and_type_change_what_the_bottle_button_logs(
+    hass: HomeAssistant, init_integration: MockConfigEntry, server: FakeServer
+) -> None:
+    # The tests' home is metric, so the bottle starts at 120 mL.
+    assert _state(hass, "number.baby_one_bottle_size") == "120"
+    assert _state(hass, "select.baby_one_bottle_type") == "formula"
+
+    await _set(hass, "number", "number.baby_one_bottle_size", value=180)
+    await press(hass, "button.baby_one_bottle")
+    await _set(hass, "select", "select.baby_one_bottle_type", option="pumped")
+    await press(hass, "button.baby_one_bottle")
+
+    formula, pumped = _records(server)
+    assert isinstance(formula, Formula)
+    assert isinstance(pumped, Pumped)
+    assert formula.volume is not None
+    assert formula.volume.value == 180
+    assert init_integration.options[CONF_BOTTLE_SIZE] == 180
+    # Both babies share the one bottle the options describe.
+    assert _state(hass, "number.baby_two_bottle_size") == "180.0"
+
+
+async def test_give_medicine_logs_the_chosen_medicine_at_its_usual_dose(
+    hass: HomeAssistant, server: FakeServer, mock_config_entry: MockConfigEntry
+) -> None:
+    server.add_record(
+        DEVICE_A,
+        "Medication",
+        "D0000000-0000-4000-8000-000000000001",
+        when=at(30),
+        amount=5,
+        medicationSelection=DROPS,
+    )
+    server.add_record(
+        DEVICE_A,
+        "Medication",
+        "D0000000-0000-4000-8000-000000000002",
+        when=at(60),
+        amount=10,
+        medicationSelection=SYRUP,
+    )
+    await setup_integration(hass, mock_config_entry)
+    select = hass.states.get("select.baby_one_medicine")
+    assert select is not None
+    assert set(select.attributes["options"]) == {"Test Drops", "Test Syrup"}
+
+    await _set(hass, "select", "select.baby_one_medicine", option="Test Syrup")
+    assert _state(hass, "number.baby_one_medicine_amount") == "10.0"
+    await press(hass, "button.baby_one_give_medicine")
+
+    await _set(hass, "number", "number.baby_one_medicine_amount", value=2.5)
+    await press(hass, "button.baby_one_give_medicine")
+
+    first, second = [r for r in _records(server) if isinstance(r, Medication)]
+    assert (first.medicine_name, first.amount) == ("Test Syrup", 10)
+    assert (second.medicine_name, second.amount) == ("Test Syrup", 2.5)
+
+
+async def test_give_medicine_without_any_medicine_is_refused(
+    hass: HomeAssistant, init_integration: MockConfigEntry, server: FakeServer
+) -> None:
+    with pytest.raises(ServiceValidationError) as err:
+        await press(hass, "button.baby_one_give_medicine")
+    assert err.value.translation_key == "no_medicine"
+    assert _records(server) == []
+
+
+async def test_tummy_time_logs_the_set_minutes(
+    hass: HomeAssistant, init_integration: MockConfigEntry, server: FakeServer
+) -> None:
+    assert _state(hass, "number.baby_one_tummy_time_minutes") == "15"
+    await _set(hass, "number", "number.baby_one_tummy_time_minutes", value=20)
+    await press(hass, "button.baby_one_log_tummy_time")
+
+    [record] = _records(server)
+    assert isinstance(record, OtherActivity)
+    assert (record.activity_name, record.duration) == ("Tummy Time", 20)
+
+
+async def test_log_bath_adds_the_bath_type_once(
+    hass: HomeAssistant, init_integration: MockConfigEntry, server: FakeServer
+) -> None:
+    await press(hass, "button.baby_one_log_bath")
+    await tick(hass)
+    await press(hass, "button.baby_one_log_bath")
+
+    records = _records(server)
+    assert [type(r) for r in records] == [OtherActivityDescription, OtherActivity, OtherActivity]
+    assert {r.activity_name for r in records[1:]} == {"Bath"}
+    assert _state(hass, "sensor.baby_one_bath") == NOW.isoformat()
+
+
+async def test_undo_last_deletes_the_babys_newest_record(
+    hass: HomeAssistant, init_integration: MockConfigEntry, server: FakeServer
+) -> None:
+    await press(hass, "button.baby_one_wet_diaper")
+    await press(hass, "button.baby_one_undo_last_entry")
+
+    assert [op for _, op, _ in posted(server)] == [0, 2]
+
+
+async def test_sync_now_and_force_resync_belong_to_the_account(
+    hass: HomeAssistant, init_integration: MockConfigEntry
+) -> None:
+    await press(hass, "button.baby_tracker_account_sync_now")
+
+    await press(hass, "button.baby_tracker_account_force_resync")
+    await hass.async_block_till_done()
+
+    assert init_integration.state is ConfigEntryState.LOADED
+    assert _state(hass, "sensor.baby_one_last_diaper") is not None
