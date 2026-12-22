@@ -789,6 +789,44 @@
         }
       }
     },
+    "log_solids": {
+      "name": "Log solid food",
+      "description": "Adds one solid food (or a drink other than milk) as Home Assistant's own device in the Baby Tracker account. A food the account doesn't have yet is added to its food list first.",
+      "fields": {
+        "device_id": {
+          "name": "Baby",
+          "description": "The baby's device."
+        },
+        "food": {
+          "name": "Food",
+          "description": "The food's name, matched ignoring case, or its ID. A new name is added to the account's food list."
+        },
+        "amount": {
+          "name": "Amount",
+          "description": "How much, counted in the unit. Defaults to 1."
+        },
+        "unit": {
+          "name": "Unit",
+          "description": "What the amount counts, as free text such as serving, Tsp or Pieces. Defaults to serving."
+        },
+        "meal_id": {
+          "name": "Meal ID",
+          "description": "A UUID shared by the foods eaten together, so the app shows them as one meal. Leave it empty for a food on its own."
+        },
+        "time": {
+          "name": "Time",
+          "description": "When it was eaten. Defaults to now. A time without an offset is read in Home Assistant's time zone."
+        },
+        "note": {
+          "name": "Note",
+          "description": "An optional note to save with the food."
+        },
+        "object_id": {
+          "name": "Record ID",
+          "description": "A UUID you choose. Reuse the same one to retry safely: if a write with this ID already landed, nothing is added again. Leave it empty for a new record each time."
+        }
+      }
+    },
     "log_temperature": {
       "name": "Log temperature",
       "description": "Adds a temperature reading as Home Assistant's own device in the Baby Tracker account. It's saved in the unit it was taken in, not converted.",
@@ -973,6 +1011,12 @@
     },
     "invalid_temperature_unit": {
       "message": "The unit must be °F or °C."
+    },
+    "invalid_food_name": {
+      "message": "Give the food's name, at most 50 characters, or its ID."
+    },
+    "invalid_food_unit": {
+      "message": "Give a unit for the amount, such as serving."
     }
   },
   "issues": {

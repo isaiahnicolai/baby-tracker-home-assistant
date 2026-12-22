@@ -10,7 +10,7 @@ import logging
 import math  # Core PR 26
 import uuid
 from collections.abc import Awaitable, Callable, Iterator
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from datetime import datetime, timedelta
 
 from homeassistant.const import (
@@ -26,6 +26,8 @@ from pybabytracker import (
     DIAPER_DIRTY,
     DIAPER_MIXED,
     DIAPER_WET,
+    MAX_FOOD_NAME_LENGTH,  # Fork
+    MAX_OTHER_FEED_AMOUNT,  # Fork
     SIDE_LEFT,
     SIDE_RIGHT,
     TEMPERATURE_RANGES,  # Core PR 29
@@ -49,12 +51,14 @@ from pybabytracker import (
     ProtocolError,
     PumpTimer,
     RecordNotFoundError,
+    SelectionExistsError,  # Fork
     Sleep,
     SleepStartOutOfRangeError,
     SleepTooLongError,
     SyncEngine,
     TimerNotRunningError,
     UnknownBabyError,
+    UnknownFoodError,  # Fork
     UnknownSelectionError,  # Core PR 26
     ValidationError,
     Volume,
@@ -416,6 +420,69 @@ async def async_log_activity(
         except ValueError as err:
             # The action's schema checks the minutes, so what's left is not about them (the
             # engine can't write, a time without a zone): a write error, as for any other.
+            raise _error("write_failed", error=str(err)) from err
+
+    await _add(coordinator, object_id, add)
+
+
+# Fork
+async def async_log_solids(
+    coordinator: BabyTrackerCoordinator,
+    baby_id: str,
+    food: str,
+    *,
+    amount: float = 1,
+    unit: str = "serving",
+    meal_id: str | None = None,
+    time: datetime | None = None,
+    note: str = "",
+    object_id: str | None = None,
+) -> None:
+    """Add one solid food (or a drink other than milk) of a meal.
+
+    ``food`` is a name, matched ignoring case, or an ID. A name the account doesn't have yet is
+    added to its food list first, as the app does the first time a food is used. Foods eaten
+    together share ``meal_id``; without one, the food is a meal of its own.
+    """
+    name = food.strip()
+    if not name or len(name) > MAX_FOOD_NAME_LENGTH:
+        raise validation_error("invalid_food_name")
+    if not (math.isfinite(amount) and 0 < amount <= MAX_OTHER_FEED_AMOUNT):
+        raise validation_error("invalid_amount")
+    if not unit.strip():
+        raise validation_error("invalid_food_unit")
+    moment, offset = _in_home_assistant_time(time)
+
+    async def add(engine: SyncEngine, client: BabyTrackerClient, object_id: str | None) -> object:
+        try:
+            try:
+                engine.find_food(name)
+            except UnknownFoodError:
+                with suppress(SelectionExistsError):
+                    await engine.add_food(client, name)
+            return await engine.add_other_feed(
+                client,
+                baby_id,
+                name,
+                amount=amount,
+                unit=unit,
+                meal_id=meal_id,
+                time=moment,
+                timezone_offset=offset,
+                note=_note(note),
+                object_id=object_id,
+            )
+        except ObjectIdInUseError:
+            raise
+        except AmbiguousSelectionError as err:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="ambiguous_selection",
+                translation_placeholders={"medicine": name, "ids": ", ".join(err.object_ids)},
+            ) from err
+        except ValidationError as err:
+            raise validation_error(VALIDATION_KEYS.get(type(err), "invalid_food_name")) from err
+        except ValueError as err:
             raise _error("write_failed", error=str(err)) from err
 
     await _add(coordinator, object_id, add)

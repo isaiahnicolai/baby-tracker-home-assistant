@@ -314,6 +314,9 @@
     },
     "log_temperature": {
       "service": "mdi:thermometer-plus"
+    },
+    "log_solids": {
+      "service": "mdi:food-apple"
     }
   }
 }

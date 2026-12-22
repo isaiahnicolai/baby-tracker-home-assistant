@@ -89,3 +89,4 @@ class BabyTrackerService(StrEnum):
     LOG_MEDICINE = "log_medicine"  # Core PR 26
     LOG_ACTIVITY = "log_activity"  # Core PR 28
     LOG_TEMPERATURE = "log_temperature"  # Core PR 29
+    LOG_SOLIDS = "log_solids"  # Fork

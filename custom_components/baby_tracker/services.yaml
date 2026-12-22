@@ -501,3 +501,50 @@ log_temperature:
       example: 6F1C2A3E-0000-4000-8000-000000000004
       selector:
         text:
+
+log_solids:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          filter:
+            - integration: baby_tracker
+    food:
+      required: true
+      example: Banana
+      selector:
+        text:
+    amount:
+      required: false
+      example: 1
+      selector:
+        number:
+          min: 0.01
+          max: 1000
+          step: 0.01
+          mode: box
+    unit:
+      required: false
+      example: serving
+      selector:
+        text:
+    meal_id:
+      required: false
+      example: 6F1C2A3E-0000-4000-8000-000000000004
+      selector:
+        text:
+    time:
+      required: false
+      selector:
+        datetime:
+    note:
+      required: false
+      example: Ate most of it
+      selector:
+        text:
+    object_id:
+      required: false
+      example: 6F1C2A3E-0000-4000-8000-000000000003
+      selector:
+        text:

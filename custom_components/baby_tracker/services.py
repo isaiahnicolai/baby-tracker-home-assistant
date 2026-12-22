@@ -31,6 +31,7 @@ from .writes import (
     async_log_nursing,  # Core PR 10
     async_log_pump,  # Core PR 12
     async_log_sleep,  # Core PR 10
+    async_log_solids,  # Fork
     async_log_temperature,  # Core PR 29
     async_start_nursing,  # Core PR 18
     async_start_pump,  # Core PR 21
@@ -71,6 +72,8 @@ class BabyTrackerServiceArgument(StrEnum):
     MEDICINE = "medicine"  # Core PR 26
     ACTIVITY = "activity"  # Core PR 28
     TEMPERATURE = "temperature"  # Core PR 29
+    FOOD = "food"  # Fork
+    MEAL_ID = "meal_id"  # Fork
 
 
 def _uuid_upper(value: object) -> str:
@@ -174,6 +177,24 @@ LOG_TEMPERATURE_SCHEMA = _baby_schema(
             _not_a_bool, probatio.Coerce(float)
         ),
         probatio.Optional(BabyTrackerServiceArgument.UNIT): probatio.In(list(TEMPERATURE_UNITS)),
+        probatio.Optional(BabyTrackerServiceArgument.TIME): cv.datetime,
+        probatio.Optional(BabyTrackerServiceArgument.NOTE, default=""): cv.string,
+        probatio.Optional(BabyTrackerServiceArgument.OBJECT_ID): _uuid_upper,
+    }
+)
+
+
+# Fork
+# The food is looked up (and added to the account's list when it's new) in writes.py, after the
+# write's own sync.
+LOG_SOLIDS_SCHEMA = _baby_schema(
+    {
+        probatio.Required(BabyTrackerServiceArgument.FOOD): cv.string,
+        probatio.Optional(BabyTrackerServiceArgument.AMOUNT, default=1): probatio.All(
+            _not_a_bool, probatio.Coerce(float)
+        ),
+        probatio.Optional(BabyTrackerServiceArgument.UNIT, default="serving"): cv.string,
+        probatio.Optional(BabyTrackerServiceArgument.MEAL_ID): _uuid_upper,
         probatio.Optional(BabyTrackerServiceArgument.TIME): cv.datetime,
         probatio.Optional(BabyTrackerServiceArgument.NOTE, default=""): cv.string,
         probatio.Optional(BabyTrackerServiceArgument.OBJECT_ID): _uuid_upper,
@@ -430,6 +451,22 @@ async def _log_medicine(call: ServiceCall) -> None:
     )
 
 
+# Fork
+async def _log_solids(call: ServiceCall) -> None:
+    coordinator, baby_id = _baby(call)
+    await async_log_solids(
+        coordinator,
+        baby_id,
+        call.data[BabyTrackerServiceArgument.FOOD],
+        amount=call.data[BabyTrackerServiceArgument.AMOUNT],
+        unit=call.data[BabyTrackerServiceArgument.UNIT],
+        meal_id=call.data.get(BabyTrackerServiceArgument.MEAL_ID),
+        time=call.data.get(BabyTrackerServiceArgument.TIME),
+        note=call.data[BabyTrackerServiceArgument.NOTE],
+        object_id=call.data.get(BabyTrackerServiceArgument.OBJECT_ID),
+    )
+
+
 # Core PR 28
 async def _log_activity(call: ServiceCall) -> None:
     coordinator, baby_id = _baby(call)
@@ -651,4 +688,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
     )
     hass.services.async_register(  # Core PR 29
         DOMAIN, BabyTrackerService.LOG_TEMPERATURE, _log_temperature, schema=LOG_TEMPERATURE_SCHEMA
+    )
+    hass.services.async_register(  # Fork
+        DOMAIN, BabyTrackerService.LOG_SOLIDS, _log_solids, schema=LOG_SOLIDS_SCHEMA
     )

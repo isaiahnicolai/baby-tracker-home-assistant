@@ -346,6 +346,9 @@ ALL_ACTIONS.append("log_activity")
 # Core PR 29
 # A temperature has its own range and unit checks, so log_temperature has its own tests.
 ALL_ACTIONS.append("log_temperature")
+# Fork
+# A solid food has its own tests.
+ALL_ACTIONS.append("log_solids")
 
 
 # A ``scan_interval`` option in a saved entry is not a setting, so these tests spell it out.

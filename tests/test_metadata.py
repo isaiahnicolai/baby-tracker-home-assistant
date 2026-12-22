@@ -115,6 +115,7 @@ def test_services_yaml_describes_the_diaper_and_undo_actions_and_their_fields() 
         "log_medicine",
         "log_activity",  # Core PR 28
         "log_temperature",  # Core PR 29
+        "log_solids",  # Fork
     }
     assert set(services["log_diaper"]["fields"]) == {
         "device_id",
@@ -205,6 +206,7 @@ def test_services_yaml_describes_the_new_actions_and_their_fields() -> None:
         "log_medicine",
         "log_activity",  # Core PR 28
         "log_temperature",  # Core PR 29
+        "log_solids",  # Fork
     }
     fields = {name: set(spec["fields"]) for name, spec in services.items()}
     # Core PR 29
