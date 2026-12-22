@@ -4,6 +4,54 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [2.0.0] - Unreleased
+
+Version 2 is rebuilt on Will Adler's [ha-baby-tracker](https://github.com/wtadler/ha-baby-tracker)
+integration and his [pybabytracker](https://github.com/wtadler/pybabytracker) library, with the
+1.x sensors, alerts, insights, controls, calendar, event entity and voice commands added on top.
+See "Upgrading from 1.x" in the README.
+
+### Changed
+
+- **Syncing uses pybabytracker.** The account is kept in memory and in Home
+  Assistant's storage; the 1.x SQLite copy (`baby_tracker.db`) is deleted at
+  the first start.
+- **Every entity keeps its entity ID.** The config entry is migrated at the
+  first start, re-keying each entity and device in the registry.
+- **Last diaper, Last feeding and Last sleep show the time as their state**,
+  with the details as attributes.
+- **Actions take the baby's device** (`device_id`) instead of `baby_name`,
+  and use Will's names: `add_diaper` is `log_diaper`, `add_nursing` is
+  `log_nursing`, `add_formula`, `add_pumped` and the bottle-size actions are
+  `log_bottle`, `add_temperature` is `log_temperature`, `add_solids` is
+  `log_solids`, `create_medicine` and `create_food` are `add_medicine` and
+  `add_food`, and `undo_last` is `undo`.
+- **Last pump belongs to the account**, not to each baby.
+- **An in-progress sleep on the calendar runs 15 minutes past now**, so the
+  calendar stays on between syncs.
+
+### Added
+
+- From Will's integration: Sleep, Nursing left and Nursing right switches,
+  the account's pump timer, Last nursing, Last sleep duration, Last breast,
+  Next medicine dose, a Last sensor for each activity type, Sleep timer and
+  Nursing timer sensors for an iOS Live Activity, and the `start_pump`,
+  `stop_pump`, `switch_nursing_side`, `discard_nursing` and `log_activity`
+  actions.
+- `log_growth`, `log_milestone` and `log_vaccine` add a milestone or vaccine
+  name the account doesn't have yet, and `log_bath` adds the Bath activity
+  type when it's missing.
+
+### Removed
+
+- The `babytracker` command line tool and the `babytracker_client` package.
+- The Last diaper time, Last feeding time and Last sleep time sensors (Last
+  diaper, Last feeding and Last sleep show the time), Pending uploads, the
+  fixed 3 to 8 oz bottle buttons and the Tylenol button.
+- The `log_doctor_visit` and `attach_photo` actions, and photos on
+  `log_joy`: the library can't write them yet.
+- The "dry" diaper type in `log_diaper` and voice commands.
+
 ## [1.0.3] - 2026-11-10
 
 ### Fixed
